@@ -1,0 +1,13 @@
+{
+  "multi_step_mode": "elastic_net",
+  "multi_step_ridge": 0.001,
+  "multi_step_elastic_l1": 0.01,
+  "single_step_mse_final": 204379271214.75363,
+  "multi_step_mse_final": 0.0015054910996875003,
+  "multi_step_pruned_mse_final": 0.002945127726569185,
+  "rls_mse_final": 1610.2654156333367,
+  "rls_iterations_run": 200,
+  "rls_stop_reason": "max_iterations",
+  "rls_rel_fixed_final": 3.932693644537772,
+  "results_dir": "/Users/wangcanqin/Documents/College/Research/Multi-step-Koopman/duffing/results/results_H20"
+}

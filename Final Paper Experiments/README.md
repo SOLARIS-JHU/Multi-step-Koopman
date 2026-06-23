@@ -1,0 +1,63 @@
+# Final Paper Experiments
+
+This top-level folder is the publication bundle for the three final case
+studies:
+
+- `time_varying_system/`: D4/H1 time-varying-system case study.
+- `allen_cahn_degree3_fixed_R012/`: six-actuator Allen-Cahn PDE case study.
+- `duffing_h20/`: Duffing oscillator H20 case study.
+- `paper_figures/`: consolidated final figures used by the paper.
+
+The cached `results/`, `data/`, and `figures/` files are included so the paper
+plots can be rebuilt without repeating long simulations. The simulation and
+model-identification sources are included beside each case study so the cached
+data are reproducible.
+
+## Reproduce Final Figures
+
+From this folder, regenerate the paper figures from the included simulation
+outputs:
+
+```bash
+python reproduce.py --case all
+```
+
+Run a single case with one of:
+
+```bash
+python reproduce.py --case tvs
+python reproduce.py --case allen-cahn
+python reproduce.py --case duffing
+```
+
+## Rerun Simulations
+
+To rerun the simulation/model-identification stage before rebuilding figures:
+
+```bash
+python reproduce.py --case tvs --full-simulation
+python reproduce.py --case allen-cahn --full-simulation
+python reproduce.py --case duffing --full-simulation
+```
+
+`--case all --full-simulation` is supported, but it can take a long time. The
+Allen-Cahn run regenerates the large training cache in
+`allen_cahn_degree3_fixed_R012/data/` before executing the full fixed-R
+simulation notebook.
+
+## Source Mapping
+
+- TVS full simulation:
+  `time_varying_system/run_d4_h1_ridge_sweep.py` and
+  `time_varying_system/run_d4_h1_paper_model_comparison.py`.
+- TVS final figures:
+  `time_varying_system_final_paper.ipynb`.
+- Allen-Cahn full simulation:
+  `allen_cahn_degree3_fixed_R012/src/generate_dataset.py` and
+  `allen_cahn_degree3_fixed_R012/notebooks/allen_cahn_narrow_long_horizon_m6_fixed_R012.ipynb`.
+- Allen-Cahn final figures:
+  `allen_cahn_final_paper.ipynb`.
+- Duffing full simulation:
+  `duffing_h20/notebooks/duffing_rls_comparison.ipynb`.
+- Duffing final figures:
+  `duffing_final_paper.ipynb`.
