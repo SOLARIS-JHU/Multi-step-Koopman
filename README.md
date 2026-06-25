@@ -47,12 +47,12 @@ Furthermore, we provide a non-asymptotic analysis of both one-step and multi-ste
 
 ## Citation
 
-If you use πMPC in your research, please cite:
+If you use multi-step Koopman EDMD in your research, please cite:
 
 ```bibtex
-@inproceedings{wu2026multi-step-Koopman,
+@inproceedings{tan2026multi-step-Koopman,
       title={Least-Squares Multi-Step Koopman Operator Learning for Model Predictive Control},
-      author={Liang Wu, Wallace Gian Yion Tan, Leqi Zhou, Richard D. Braatz, and Jan Drgona},
+      author={Wallace Gian Yion Tan, Leqi Zhou, Liang Wu, Richard D. Braatz, and Jan Drgona},
       year={2026},
       eprint={2601.11901},
       archivePrefix={arXiv},
