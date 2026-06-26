@@ -1,0 +1,21 @@
+# Python virtual environment
+.venv/
+
+# Claude Code workspace
+.claude/
+
+# Python bytecode caches
+__pycache__/
+*.py[cod]
+
+# Matplotlib font cache (created via MPLCONFIGDIR)
+.matplotlib/
+
+# Local pip requirements (not committed)
+requirements.txt
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store

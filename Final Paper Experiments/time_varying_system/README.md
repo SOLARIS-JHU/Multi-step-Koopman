@@ -16,8 +16,10 @@ v = du/dt
 theta = 2.5 t
 ```
 
-so that `v` is the MPC input and `u` is an augmented state. The phase satisfies
+so that `v` is the MPC input and `u` is an augmented state (note that the roles of `u`, `v` are reversed compared to our paper). The phase satisfies
 `theta_dot = 2.5`, with `sin(5t) = sin(2 theta)`.
+
+More details about experiment parameters and training data can be found in `figures/d4_h1_ridge_sweep/H40_R1em2_base/EXPERIMENT_SUMMARY.md`.
 
 ## Dictionary Ladder
 
@@ -29,6 +31,7 @@ so that `v` is the MPC input and `u` is an augmented state. The phase satisfies
   products.
 - `D3`: raw state plus a total-degree Legendre state dictionary tensored with
   Fourier phase features.
+- `D4` (actually used in our experiment): raw state, phase Fourier features, state multiplied by Fourier features.
 
 ## Running
 
@@ -49,3 +52,8 @@ python run_d4_h1_paper_model_comparison.py --ridge 5e-3 --rls-max-iter 20 --outp
 The second command adds the paper-facing RLS and pruned multi-step comparison.
 The pruned model is threshold-selected so at least one observable is removed
 without materially degrading the held-out H-step prediction error.
+
+## What is relevant?
+The figures and results of interest that relate to our paper are in the folders `d4_h1_ridge_sweep` and `final_papers`. They are produced by `run_d4_h1_ridge_sweep.py` and `run_d4_h1_paper_model_comparison.py`.
+
+The `d0_d3_baseline` and `phase_lifted_controls` record some of our earlier experiment designs and are included for completeness. They are produced by the other two `run_*.py` that are dependencies for the two `run_d4_h1_.py` files above. These results show that with respect to open-loop prediction error, the observable dictionary D4 is better than D1-D3, and lifted controls better than no-lift control.

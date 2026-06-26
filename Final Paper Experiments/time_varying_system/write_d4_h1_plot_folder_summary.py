@@ -293,7 +293,7 @@ def main() -> int:
             "",
             "These diagnostics are for the one-step ridge model only. `||A||2` is the spectral/operator 2-norm, and `rho(A)` is the spectral radius.",
             "",
-            "| ridge | A shape | B shape | ||A||2 | rho(A) | max abs A | ||B||2 | max abs B |",
+            "| ridge | A shape | B shape | \\|\\|A\\|\\|2 | rho(A) | max abs A | \\|\\|B\\|\\|2 | max abs B |",
             "|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
     )
@@ -342,7 +342,7 @@ def main() -> int:
             "|---|---|",
             "| `run_experiment.py` | Defines the ODE/RK4 simulator, dataset generation, ridge solver, QP solver, and shared experiment configuration defaults. |",
             "| `run_phase_lifted_control_experiment.py` | Implements the D4 Fourier-state closure, phase-lifted control features, one-step ridge fit, direct multi-step ridge fit, prediction, and D4 MPC rollout. |",
-            "| `run_d4_cos1_control_six_cases.py` | Provides the six closed-loop initial conditions and shared metric/pairwise summary helpers reused by this H1 sweep. |",
+            "| `d4_h1_common.py` | Provides the six closed-loop initial conditions and shared metric/pairwise summary helpers reused by this H1 sweep. |",
             "| `run_d4_h1_ridge_sweep.py` | Runs the main D4 H1 ridge sweep for `[v, v*sin(theta), v*cos(theta)]`, producing closed-loop/open-loop CSVs and one plot per ridge. |",
             "| `run_d4_h1_paper_model_comparison.py` | Adds the paper-facing RLS and pruned multi-step comparison at the representative ridge value, including pruning-threshold selection and six-case closed-loop rollouts. |",
             "| `add_d4_h1_ridge_values.py` | Adds selected ridge values to an existing H1 sweep without rerunning completed ridge cases, merging CSVs and generating plots. |",

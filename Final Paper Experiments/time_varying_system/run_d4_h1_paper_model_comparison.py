@@ -21,7 +21,7 @@ import time
 
 import numpy as np
 
-import run_d4_cos1_control_six_cases as six
+import d4_h1_common as six
 import run_experiment as exp
 import run_phase_lifted_control_experiment as d4
 
