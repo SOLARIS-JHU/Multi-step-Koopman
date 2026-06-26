@@ -58,6 +58,6 @@ simulation notebook.
 - Allen-Cahn final figures:
   `allen_cahn_final_paper.ipynb`.
 - Duffing full simulation:
-  `duffing_h20/notebooks/duffing_rls_comparison.ipynb`.
+  `duffing_h20/notebooks/duffing_experiment_implementation.ipynb`.
 - Duffing final figures:
   `duffing_final_paper.ipynb`.
