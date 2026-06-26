@@ -9,5 +9,5 @@
   "rls_iterations_run": 200,
   "rls_stop_reason": "max_iterations",
   "rls_rel_fixed_final": 3.932693644537772,
-  "results_dir": "/Users/wangcanqin/Documents/College/Research/Multi-step-Koopman/duffing/results/results_H20"
+  "results_dir": "/Users/leqizhou/Documents/Multi-step-Koopman/Final Paper Experiments/duffing_h20/results/results_H20"
 }

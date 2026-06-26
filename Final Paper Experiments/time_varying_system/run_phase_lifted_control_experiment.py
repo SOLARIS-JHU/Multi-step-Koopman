@@ -556,7 +556,7 @@ def plot_rollouts(all_rollouts: dict[tuple[str, str, int], dict[str, np.ndarray]
             axes[1].plot(time, states[:, 3], lw=2.0, color=colors[model_name])
             axes[2].plot(time[:-1], np.abs(v), lw=2.0, color=colors[model_name])
         axes[0].axhline(1.0, color="0.2", lw=1.0, ls="--")
-        axes[0].set_title(f"{DICTIONARY_NAME} {mode}: controlled trajectory, R=1e-3")
+        axes[0].set_title(f"{DICTIONARY_NAME} {mode}: controlled trajectory")
         axes[0].set_ylabel("y")
         axes[1].set_ylabel("u")
         axes[2].set_ylabel("|v|")
@@ -721,7 +721,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--horizon", type=int, default=exp.Config.model_horizon)
     parser.add_argument("--mpc-steps", type=int, default=exp.Config.mpc_steps)
     parser.add_argument("--closed-loop-cases", type=int, default=exp.Config.closed_loop_cases)
-    parser.add_argument("--v-penalty", type=float, default=1e-3)
+    parser.add_argument("--v-penalty", type=float, default=1e-2)
     parser.add_argument("--seed", type=int, default=exp.Config.seed)
     parser.add_argument(
         "--output-tag",

@@ -33,8 +33,13 @@ import numpy as np
 
 
 EXP_DIR = Path(__file__).resolve().parent
+# Roots that the other experiment modules build their own paths on
+# (e.g. ``exp.RESULT_DIR / "d4_h1_ridge_sweep"``); do not repoint these.
 RESULT_DIR = EXP_DIR / "results"
 FIG_DIR = EXP_DIR / "figures"
+# This script's own (D0-D3 baseline) outputs live in dedicated subfolders.
+BASELINE_RESULT_DIR = RESULT_DIR / "d0_d3_baseline"
+BASELINE_FIG_DIR = FIG_DIR / "d0_d3_baseline"
 
 OMEGA = 2.5
 NX = 4
@@ -45,12 +50,12 @@ MODEL_NAMES = ("one-step", "multi-step ridge", "multi-step elastic-net")
 @dataclass(frozen=True)
 class Config:
     dt: float = 0.02
-    train_trajectories: int = 1200
+    train_trajectories: int = 900
     test_trajectories: int = 240
-    trajectory_steps: int = 70
-    model_horizon: int = 20
-    mpc_steps: int = 180
-    closed_loop_cases: int = 8
+    trajectory_steps: int = 100
+    model_horizon: int = 40
+    mpc_steps: int = 500
+    closed_loop_cases: int = 6
     ridge: float = 1e-5
     elastic_beta: float = 1e-5
     elastic_tau: float = 2e-4
@@ -58,9 +63,9 @@ class Config:
     elastic_tol: float = 1e-7
     v_train_amp: float = 1.5
     v_bound: float = 3.0
-    v_penalty: float = 0.02
+    v_penalty: float = 0.01
     move_penalty: float = 0.002
-    seed: int = 7
+    seed: int = 47
 
 
 @dataclass
@@ -538,7 +543,7 @@ def run_closed_loop(
 
 def closed_loop_initial_conditions(cfg: Config) -> list[tuple[np.ndarray, float]]:
     rng = np.random.default_rng(cfg.seed + 1000)
-    cases = [(np.array([0.0, 0.0, 0.0, 0.0], dtype=float), 0.0)]
+    cases = [(np.array([0.80, -0.25, 0.0, -0.22], dtype=float), 0.0)]
     while len(cases) < cfg.closed_loop_cases:
         cases.append((sample_initial_state(rng), float(rng.uniform(0.0, 2.0 * np.pi))))
     return cases
@@ -591,7 +596,7 @@ def plot_rollouts(
         "multi-step ridge": "#bb4433",
         "multi-step elastic-net": "#228855",
     }
-    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    BASELINE_FIG_DIR.mkdir(parents=True, exist_ok=True)
     for dict_name in dict_names:
         fig, axes = plt.subplots(3, 1, figsize=(8.0, 7.4), dpi=180, sharex=True)
         for model_name in MODEL_NAMES:
@@ -612,7 +617,7 @@ def plot_rollouts(
             ax.grid(True, alpha=0.3)
         axes[0].legend(frameon=False, ncols=3, fontsize=8)
         fig.tight_layout()
-        fig.savefig(FIG_DIR / f"{dict_name.lower()}_controlled_trajectory_case{case_idx}.png", bbox_inches="tight")
+        fig.savefig(BASELINE_FIG_DIR / f"{dict_name.lower()}_controlled_trajectory_case{case_idx}.png", bbox_inches="tight")
         plt.close(fig)
 
 
@@ -670,7 +675,7 @@ def write_report(
     lines.extend(
         [
             "",
-            "## Prediction RMSE at Horizon 20",
+            f"## Prediction RMSE at Horizon {cfg.model_horizon}",
             "",
             "| dictionary | model | state RMSE | y RMSE | u RMSE |",
             "|---|---|---:|---:|---:|",
@@ -702,10 +707,10 @@ def write_report(
             "",
             "## Plots",
             "",
-            "Controlled trajectory plots are in `figures/*_controlled_trajectory_case0.png`.",
+            "Controlled trajectory plots are in `figures/d0_d3_baseline/*_controlled_trajectory_case0.png`.",
         ]
     )
-    (RESULT_DIR / "report.md").write_text("\n".join(lines) + "\n")
+    (BASELINE_RESULT_DIR / "report.md").write_text("\n".join(lines) + "\n")
 
 
 def parse_args() -> argparse.Namespace:
@@ -734,8 +739,8 @@ def main() -> int:
         v_penalty=args.v_penalty,
         seed=args.seed,
     )
-    RESULT_DIR.mkdir(parents=True, exist_ok=True)
-    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    BASELINE_RESULT_DIR.mkdir(parents=True, exist_ok=True)
+    BASELINE_FIG_DIR.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(cfg.seed)
 
     start = time.perf_counter()
@@ -777,14 +782,14 @@ def main() -> int:
 
     closed_rows = closed_loop_metrics(all_rollouts, cfg)
     closed_summary = summarize_closed_loop(closed_rows)
-    write_csv(RESULT_DIR / "prediction_metrics.csv", pred_rows)
-    write_csv(RESULT_DIR / "closed_loop_metrics.csv", closed_rows)
-    write_csv(RESULT_DIR / "closed_loop_summary.csv", closed_summary)
+    write_csv(BASELINE_RESULT_DIR / "prediction_metrics.csv", pred_rows)
+    write_csv(BASELINE_RESULT_DIR / "closed_loop_metrics.csv", closed_rows)
+    write_csv(BASELINE_RESULT_DIR / "closed_loop_summary.csv", closed_summary)
     plot_rollouts(all_rollouts, args.dictionaries, case_idx=0)
     write_report(cfg, pred_rows, closed_summary, model_meta)
 
-    print(f"\nSaved results to {RESULT_DIR}")
-    print(f"Saved figures to {FIG_DIR}")
+    print(f"\nSaved results to {BASELINE_RESULT_DIR}")
+    print(f"Saved figures to {BASELINE_FIG_DIR}")
     print(f"Finished in {(time.perf_counter() - start):.1f}s")
     return 0
 
