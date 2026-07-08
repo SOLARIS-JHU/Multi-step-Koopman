@@ -17,6 +17,7 @@ import csv
 import json
 import os
 from pathlib import Path
+import sys
 import time
 
 import numpy as np
@@ -24,6 +25,12 @@ import numpy as np
 import d4_h1_common as six
 import run_experiment as exp
 import run_phase_lifted_control_experiment as d4
+
+COMMON_DIR = Path(__file__).resolve().parents[1]
+if str(COMMON_DIR) not in sys.path:
+    sys.path.insert(0, str(COMMON_DIR))
+
+import koopman_workflow as kw
 
 os.environ.setdefault("MPLCONFIGDIR", str(exp.EXP_DIR / ".matplotlib"))
 os.environ.setdefault("MPLBACKEND", "Agg")
@@ -69,7 +76,7 @@ def parse_float_values(text: str) -> list[float]:
 
 
 def unregularized_lstsq_from_gram(gram: np.ndarray, rhs: np.ndarray) -> np.ndarray:
-    return np.linalg.pinv(gram, rcond=1e-10) @ rhs
+    return kw.unregularized_lstsq_from_gram(gram, rhs, rcond=1e-10)
 
 
 def true_observable_horizon(windows: exp.WindowData, cfg: exp.Config) -> np.ndarray:
@@ -89,18 +96,13 @@ def one_step_model_from_row_matrices(
 ) -> d4.LiftedControlModel:
     p = a_row.shape[0]
     cdim = b_row.shape[0]
-    cmat = d4.decoder_matrix(p)
-    a_col = a_row.T
-    b_col = b_row.T
-    e = np.zeros((cfg.model_horizon * exp.NX, p), dtype=float)
-    f_lift = np.zeros((cfg.model_horizon * exp.NX, cfg.model_horizon * cdim), dtype=float)
-    a_power = np.eye(p)
-    for k in range(cfg.model_horizon):
-        a_power = a_col @ a_power
-        e[k * exp.NX : (k + 1) * exp.NX] = cmat @ a_power
-        for j in range(k + 1):
-            block = cmat @ np.linalg.matrix_power(a_col, k - j) @ b_col
-            f_lift[k * exp.NX : (k + 1) * exp.NX, j * cdim : (j + 1) * cdim] = block
+    e, f_lift = kw.condense_row_ab_to_direct_prediction(
+        a_row,
+        b_row,
+        d4.decoder_matrix(p),
+        cfg.model_horizon,
+        exp.NX,
+    )
     return d4.LiftedControlModel(e=e, f_lift=f_lift, control_dim=cdim, control_mode=mode, meta=meta)
 
 
@@ -122,24 +124,7 @@ def paper_rls_normal_equations_from_rollout(
         a_row: (p, p), b_row: (cdim, p)
         gram: (p + cdim, p + cdim), rhs: (p + cdim, p)
     """
-    p = a_row.shape[0]
-    cdim = b_row.shape[0]
-    gram = np.zeros((p + cdim, p + cdim), dtype=float)
-    rhs = np.zeros((p + cdim, p), dtype=float)
-    zhat = z0.copy()
-    for h in range(cfg.model_horizon - 1):
-        u_shift = u_horizon[:, h + 1, :]
-        target = true_z[:, h + 1, :]
-        gram[:p, :p] += zhat.T @ zhat
-        gram[:p, p:] += zhat.T @ u_shift
-        gram[p:, :p] += u_shift.T @ zhat
-        gram[p:, p:] += u_shift.T @ u_shift
-        rhs[:p, :] += zhat.T @ target
-        rhs[p:, :] += u_shift.T @ target
-        zhat = zhat @ a_row + u_horizon[:, h, :] @ b_row
-
-    scale = 1.0 / (z0.shape[0] * (cfg.model_horizon - 1))
-    return scale * gram, scale * rhs
+    return kw.paper_rls_normal_equations_from_rollout(z0, u_horizon, true_z, a_row, b_row)
 
 
 def fit_rls_model(
@@ -158,62 +143,25 @@ def fit_rls_model(
     p = z0.shape[1]
     cdim = u_horizon.shape[2]
 
-    phi0 = np.hstack([z0, u_horizon[:, 0, :]])
-    scale = 1.0 / phi0.shape[0]
-    if ridge_beta > 0.0:
-        theta = exp.ridge_solve(
-            scale * (phi0.T @ phi0),
-            scale * (phi0.T @ true_z[:, 0, :]),
-            ridge_beta,
-            (0,),
-        )
-    else:
-        theta = unregularized_lstsq_from_gram(scale * (phi0.T @ phi0), scale * (phi0.T @ true_z[:, 0, :]))
-    a_row = theta[:p, :]
-    b_row = theta[p:, :]
-
-    rel_fixed_history: list[float] = []
-    rel_step_history: list[float] = []
-    stop_reason = "max_iterations"
-    iterations_run = 0
-    for iteration in range(1, max_iter + 1):
-        gram, rhs = paper_rls_normal_equations_from_rollout(z0, u_horizon, true_z, a_row, b_row, cfg)
-        if ridge_beta > 0.0:
-            theta_tilde = exp.ridge_solve(gram, rhs, ridge_beta, (0,))
-        else:
-            theta_tilde = unregularized_lstsq_from_gram(gram, rhs)
-        a_tilde = theta_tilde[:p, :]
-        b_tilde = theta_tilde[p:, :]
-
-        denom = max(float(np.sqrt(np.linalg.norm(a_row) ** 2 + np.linalg.norm(b_row) ** 2)), 1e-12)
-        rel_fixed = float(np.sqrt(np.linalg.norm(a_tilde - a_row) ** 2 + np.linalg.norm(b_tilde - b_row) ** 2) / denom)
-        rel_step = float(gamma * rel_fixed)
-        rel_fixed_history.append(rel_fixed)
-        rel_step_history.append(rel_step)
-
-        a_row = (1.0 - gamma) * a_row + gamma * a_tilde
-        b_row = (1.0 - gamma) * b_row + gamma * b_tilde
-        iterations_run = iteration
-        if rel_fixed < rel_fixed_tol:
-            stop_reason = f"rel_fixed_below_{rel_fixed_tol:g}"
-            break
+    a_row, b_row, rls_meta = kw.fit_relaxed_shifted_rls(
+        z0,
+        u_horizon,
+        true_z,
+        gamma,
+        max_iter,
+        rel_fixed_tol,
+        ridge_beta,
+        exp.ridge_solve,
+    )
 
     meta = {
         "fit": "paper-style fixed-dictionary RLS baseline"
         + (" with ridge" if ridge_beta > 0.0 else ", no ridge"),
         "observable_dim": int(p),
         "control_dim": int(cdim),
-        "rls_gamma": float(gamma),
-        "rls_ridge_beta": float(ridge_beta),
-        "rls_max_iter": int(max_iter),
-        "rls_iterations_run": int(iterations_run),
-        "rls_rel_fixed_tol": float(rel_fixed_tol),
-        "rls_stop_reason": stop_reason,
-        "rls_rel_fixed_final": rel_fixed_history[-1] if rel_fixed_history else None,
-        "rls_rel_fixed_history": rel_fixed_history,
-        "rls_rel_step_history": rel_step_history,
-        "spectral_radius_A": float(max(abs(np.linalg.eigvals(a_row)))),
     }
+    rls_meta.pop("rls_rel_step_final", None)
+    meta.update(rls_meta)
     return one_step_model_from_row_matrices(a_row, b_row, cfg, mode, meta)
 
 

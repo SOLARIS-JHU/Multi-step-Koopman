@@ -131,6 +131,11 @@ def find_repo_root(start: Path) -> Path:
 
 
 REPO_ROOT = find_repo_root(Path.cwd())
+COMMON_DIR = REPO_ROOT if (REPO_ROOT / "koopman_workflow.py").exists() else REPO_ROOT / "Final Paper Experiments"
+if str(COMMON_DIR) not in sys.path:
+    sys.path.insert(0, str(COMMON_DIR))
+
+import koopman_workflow as kw
 
 
 def find_experiment_dir(start: Path) -> Path:
@@ -531,11 +536,7 @@ def solve_from_normal_equations(
     beta: float,
     unpenalized_columns: tuple[int, ...] = (0,),
 ) -> np.ndarray:
-    reg = np.eye(gram.shape[0]) * beta
-    for col in unpenalized_columns:
-        if col < reg.shape[0]:
-            reg[col, col] = 0.0
-    return np.linalg.solve(gram + reg, rhs)
+    return kw.ridge_solve(gram, rhs, beta, unpenalized_columns)
 
 
 def observable_dimension() -> int:
@@ -612,23 +613,11 @@ def construct_one_step_condensed(
     horizon: int,
     cx: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
-    powers = [np.eye(a_matrix.shape[0])]
-    for _ in range(horizon):
-        powers.append(powers[-1] @ a_matrix.T)
-
-    e_os = np.vstack([cx @ powers[k + 1] for k in range(horizon)])
-    f_os = np.zeros((horizon * NX, horizon * N_CONTROLS), dtype=float)
-    for k in range(horizon):
-        for j in range(k + 1):
-            rows = slice(k * NX, (k + 1) * NX)
-            cols = slice(j * N_CONTROLS, (j + 1) * N_CONTROLS)
-            f_os[rows, cols] = cx @ powers[k - j] @ b_matrix.T
-    return e_os, f_os
+    return kw.condense_row_ab_to_direct_prediction(a_matrix, b_matrix, cx, horizon, NX)
 
 
 def unregularized_lstsq_from_gram(gram: np.ndarray, rhs: np.ndarray) -> np.ndarray:
-    # Return the minimum-norm no-ridge LS solution from normal-equation stats.
-    return np.linalg.pinv(gram) @ rhs
+    return kw.unregularized_lstsq_from_gram(gram, rhs)
 
 
 def rls_window_pairs(max_windows) -> tuple[np.ndarray, np.ndarray]:
@@ -691,30 +680,7 @@ def paper_rls_normal_equations_from_rollout(
     a_matrix: np.ndarray,
     b_matrix: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
-    # Accumulate the shifted no-ridge refit from the Sayed-Lucia RLS baseline.
-    p = a_matrix.shape[0]
-    cdim = b_matrix.shape[0]
-    gram = np.zeros((p + cdim, p + cdim), dtype=float)
-    rhs = np.zeros((p + cdim, p), dtype=float)
-    zhat = z0.copy()
-
-    for h in range(MODEL_HORIZON - 1):
-        # Literal shifted refit: regress true z_{k+h+2} on predicted zhat_{k+h}
-        # and the shifted control u_{k+h+1}.
-        u_shift = u_horizon[:, h + 1, :]
-        target_h = true_z[:, h + 1, :]
-        gram[:p, :p] += zhat.T @ zhat
-        gram[:p, p:] += zhat.T @ u_shift
-        gram[p:, :p] += u_shift.T @ zhat
-        gram[p:, p:] += u_shift.T @ u_shift
-        rhs[:p, :] += zhat.T @ target_h
-        rhs[p:, :] += u_shift.T @ target_h
-
-        # Roll forward one predicted lifted step with the unshifted control.
-        zhat = zhat @ a_matrix + u_horizon[:, h, :] @ b_matrix
-
-    scale = 1.0 / (z0.shape[0] * (MODEL_HORIZON - 1))
-    return scale * gram, scale * rhs
+    return kw.paper_rls_normal_equations_from_rollout(z0, u_horizon, true_z, a_matrix, b_matrix)
 
 
 def fit_rls_model() -> tuple[np.ndarray, np.ndarray, dict]:
@@ -724,43 +690,23 @@ def fit_rls_model() -> tuple[np.ndarray, np.ndarray, dict]:
     )
     total_start = time.perf_counter()
     z0, u_horizon, true_z = rls_training_arrays(RLS_MAX_WINDOWS)
-    a_matrix, b_matrix = initial_rls_one_step_ab(z0, u_horizon, true_z)
-    rel_fixed_history = []
-    rel_step_history = []
-    stop_reason = "max_iterations"
 
-    for iteration in range(1, RLS_NUM_ITERS + 1):
-        gram, rhs = paper_rls_normal_equations_from_rollout(
-            z0,
-            u_horizon,
-            true_z,
-            a_matrix,
-            b_matrix,
-        )
-        theta_tilde = unregularized_lstsq_from_gram(gram, rhs)
-        a_tilde = theta_tilde[: z0.shape[1], :]
-        b_tilde = theta_tilde[z0.shape[1] :, :]
-        denom = max(
-            np.sqrt(np.linalg.norm(a_matrix) ** 2 + np.linalg.norm(b_matrix) ** 2),
-            1e-12,
-        )
-        rel_fixed = (
-            np.sqrt(np.linalg.norm(a_tilde - a_matrix) ** 2 + np.linalg.norm(b_tilde - b_matrix) ** 2)
-            / denom
-        )
-        rel_step = RLS_GAMMA * rel_fixed
-        rel_fixed_history.append(float(rel_fixed))
-        rel_step_history.append(float(rel_step))
-        a_matrix = (1.0 - RLS_GAMMA) * a_matrix + RLS_GAMMA * a_tilde
-        b_matrix = (1.0 - RLS_GAMMA) * b_matrix + RLS_GAMMA * b_tilde
+    def print_rls_progress(iteration: int, rel_fixed: float, rel_step: float) -> None:
         print(
             f"RLS iteration {iteration}/{RLS_NUM_ITERS}: "
             f"rel_fixed={rel_fixed:.4g}, rel_step={rel_step:.4g}",
             flush=True,
         )
-        if rel_fixed < RLS_REL_FIXED_TOL:
-            stop_reason = f"rel_fixed_below_{RLS_REL_FIXED_TOL:g}"
-            break
+
+    a_matrix, b_matrix, rls_meta = kw.fit_relaxed_shifted_rls(
+        z0,
+        u_horizon,
+        true_z,
+        RLS_GAMMA,
+        RLS_NUM_ITERS,
+        RLS_REL_FIXED_TOL,
+        progress_callback=print_rls_progress,
+    )
 
     e_rls, f_rls = construct_one_step_condensed(
         a_matrix,
@@ -776,16 +722,16 @@ def fit_rls_model() -> tuple[np.ndarray, np.ndarray, dict]:
             "rls_regularization": "none",
             "rls_gamma": RLS_GAMMA,
             "rls_num_iters": RLS_NUM_ITERS,
-            "rls_iterations_run": len(rel_fixed_history),
-            "rls_stop_reason": stop_reason,
+            "rls_iterations_run": rls_meta["rls_iterations_run"],
+            "rls_stop_reason": rls_meta["rls_stop_reason"],
             "rls_rel_fixed_tol": RLS_REL_FIXED_TOL,
-            "rls_rel_fixed_final": rel_fixed_history[-1] if rel_fixed_history else None,
-            "rls_rel_step_final": rel_step_history[-1] if rel_step_history else None,
-            "rls_rel_fixed_history": rel_fixed_history,
-            "rls_rel_step_history": rel_step_history,
+            "rls_rel_fixed_final": rls_meta["rls_rel_fixed_final"],
+            "rls_rel_step_final": rls_meta["rls_rel_step_final"],
+            "rls_rel_fixed_history": rls_meta["rls_rel_fixed_history"],
+            "rls_rel_step_history": rls_meta["rls_rel_step_history"],
             "rls_windows": int(z0.shape[0]),
             "rls_total_seconds": time.perf_counter() - total_start,
-            "spectral_radius_a": float(np.max(np.abs(np.linalg.eigvals(a_matrix)))),
+            "spectral_radius_a": rls_meta["spectral_radius_A"],
         }
     )
     np.savez_compressed(
@@ -945,20 +891,16 @@ def fit_multistep_model() -> tuple[np.ndarray, np.ndarray, dict]:
     compute_seconds = time.perf_counter() - stage_start
 
     stage_start = time.perf_counter()
-    e_ms = np.zeros((MODEL_HORIZON * NX, p), dtype=float)
-    f_ms = np.zeros((MODEL_HORIZON * NX, MODEL_HORIZON * N_CONTROLS), dtype=float)
-    for h in range(MODEL_HORIZON):
-        rows = slice(h * NX, (h + 1) * NX)
-        target_cols = rows
-        control_cols = p + np.arange((h + 1) * N_CONTROLS)
-        cols = np.r_[np.arange(p), control_cols]
-        theta_h = solve_from_normal_equations(
-            multi_gram[np.ix_(cols, cols)],
-            multi_rhs[cols, target_cols],
-            RIDGE,
-        )
-        e_ms[rows, :] = theta_h[:p, :].T
-        f_ms[rows, : (h + 1) * N_CONTROLS] = theta_h[p:, :].T
+    e_ms, f_ms = kw.causal_multistep_ridge_from_normal_equations(
+        multi_gram,
+        multi_rhs,
+        MODEL_HORIZON,
+        NX,
+        p,
+        N_CONTROLS,
+        RIDGE,
+        solve_from_normal_equations,
+    )
     solve_seconds = time.perf_counter() - stage_start
     total_seconds = time.perf_counter() - total_start
 
@@ -1095,29 +1037,16 @@ class Rollout:
 
 
 def difference_penalty_matrix(horizon: int, n_controls: int) -> np.ndarray:
-    if horizon <= 1:
-        return np.zeros((0, horizon * n_controls), dtype=float)
-    dmat = np.zeros(((horizon - 1) * n_controls, horizon * n_controls), dtype=float)
-    for k in range(horizon - 1):
-        rows = slice(k * n_controls, (k + 1) * n_controls)
-        cols0 = slice(k * n_controls, (k + 1) * n_controls)
-        cols1 = slice((k + 1) * n_controls, (k + 2) * n_controls)
-        dmat[rows, cols1] = np.eye(n_controls)
-        dmat[rows, cols0] = -np.eye(n_controls)
-    return dmat
+    return kw.difference_penalty_matrix(horizon, n_controls)
 
 
 def build_qp_cache(f_model: np.ndarray, r_scale: float) -> tuple[np.ndarray, float]:
     state_weight = np.ones(f_model.shape[0]) / NX
     r_weight = np.ones(f_model.shape[1]) * r_scale
-    fw = f_model * state_weight[:, None]
-    gmat = f_model.T @ fw + np.diag(r_weight)
+    dmat = None
     if MOVE_SCALE > 0:
         dmat = difference_penalty_matrix(MODEL_HORIZON, N_CONTROLS)
-        gmat = gmat + MOVE_SCALE * (dmat.T @ dmat)
-    gmat = 0.5 * (gmat + gmat.T)
-    lipschitz = 2.0 * max(np.linalg.eigvalsh(gmat).max(), 1e-12)
-    return gmat, 1.0 / lipschitz
+    return kw.build_box_qp_matrices(f_model, state_weight, r_weight, MOVE_SCALE, dmat)
 
 
 def solve_box_qp_fista(
@@ -1126,30 +1055,11 @@ def solve_box_qp_fista(
     step: float,
     warm: Optional[np.ndarray],
 ) -> np.ndarray:
-    if warm is None:
-        uvec = np.zeros_like(hvec)
-    else:
-        uvec = np.clip(warm.copy(), -CONTROL_BOUND, CONTROL_BOUND)
-    yvec = uvec.copy()
-    tval = 1.0
-    for _ in range(PG_MAX_ITER):
-        grad = 2.0 * (gmat @ yvec + hvec)
-        u_next = np.clip(yvec - step * grad, -CONTROL_BOUND, CONTROL_BOUND)
-        if np.linalg.norm(u_next - uvec) <= PG_TOL * max(1.0, np.linalg.norm(uvec)):
-            uvec = u_next
-            break
-        t_next = 0.5 * (1.0 + np.sqrt(1.0 + 4.0 * tval * tval))
-        yvec = u_next + ((tval - 1.0) / t_next) * (u_next - uvec)
-        uvec = u_next
-        tval = t_next
-    return uvec
+    return kw.solve_box_qp_fista(gmat, hvec, step, CONTROL_BOUND, warm, PG_MAX_ITER, PG_TOL)
 
 
 def shifted_warm_start(u_flat: Optional[np.ndarray]) -> Optional[np.ndarray]:
-    if u_flat is None:
-        return None
-    u_plan = u_flat.reshape(MODEL_HORIZON, N_CONTROLS)
-    return np.vstack([u_plan[1:], u_plan[-1:]]).reshape(-1)
+    return kw.shifted_warm_start(u_flat, N_CONTROLS)
 
 
 def run_closed_loop(
@@ -1679,7 +1589,7 @@ def learned_open_loop_future(
 ) -> np.ndarray:
     z0 = psi_x(x_start).reshape(-1)
     u_flat = np.asarray(control_sequence, dtype=float).reshape(-1)
-    return (e_model @ z0 + f_model @ u_flat).reshape(MODEL_HORIZON, NX)
+    return kw.direct_predict_flat(e_model, f_model, z0.reshape(1, -1), u_flat.reshape(1, -1)).reshape(MODEL_HORIZON, NX)
 
 
 OPEN_LOOP_MPC_MODELS = {

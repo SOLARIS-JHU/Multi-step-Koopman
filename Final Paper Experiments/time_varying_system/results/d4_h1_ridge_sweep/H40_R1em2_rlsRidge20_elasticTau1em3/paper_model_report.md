@@ -7,7 +7,7 @@
 - Horizon: `40`.
 - MPC steps: `500`.
 - Control penalty R: `0.01`.
-- Runtime: `274.6` seconds.
+- Runtime: `106.5` seconds.
 
 ## Model Dimensions
 

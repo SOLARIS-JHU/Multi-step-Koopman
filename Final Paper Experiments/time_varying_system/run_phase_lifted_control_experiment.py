@@ -23,9 +23,16 @@ import csv
 from dataclasses import dataclass
 import os
 from pathlib import Path
+import sys
 import time
 
 import run_experiment as exp
+
+COMMON_DIR = Path(__file__).resolve().parents[1]
+if str(COMMON_DIR) not in sys.path:
+    sys.path.insert(0, str(COMMON_DIR))
+
+import koopman_workflow as kw
 
 os.environ.setdefault("MPLCONFIGDIR", str(exp.EXP_DIR / ".matplotlib"))
 os.environ.setdefault("MPLBACKEND", "Agg")
@@ -157,23 +164,16 @@ def fit_one_step(
     theta1 = exp.wrap_angle(windows.theta0 + exp.OMEGA * cfg.dt)
     z1 = fourier_state_closure_features(windows.future[:, 0, :], theta1)
     u_lift = lifted_control_windows(windows.theta0, windows.v[:, :1], cfg, mode)
-    phi = np.hstack([z0, u_lift])
-    scale = 1.0 / phi.shape[0]
-    theta_hat = exp.ridge_solve(scale * (phi.T @ phi), scale * (phi.T @ z1), cfg.ridge, (0,))
+    a_row, b_row = kw.fit_row_edmdc(z0, z1, u_lift, cfg.ridge, exp.ridge_solve)
     p = z0.shape[1]
     cdim = u_lift.shape[1]
-    a = theta_hat[:p, :].T
-    b = theta_hat[p:, :].T
-    cmat = decoder_matrix(p)
-    e = np.zeros((cfg.model_horizon * exp.NX, p), dtype=float)
-    f_lift = np.zeros((cfg.model_horizon * exp.NX, cfg.model_horizon * cdim), dtype=float)
-    a_power = np.eye(p)
-    for k in range(cfg.model_horizon):
-        a_power = a @ a_power
-        e[k * exp.NX : (k + 1) * exp.NX] = cmat @ a_power
-        for j in range(k + 1):
-            block = cmat @ np.linalg.matrix_power(a, k - j) @ b
-            f_lift[k * exp.NX : (k + 1) * exp.NX, j * cdim : (j + 1) * cdim] = block
+    e, f_lift = kw.condense_row_ab_to_direct_prediction(
+        a_row,
+        b_row,
+        decoder_matrix(p),
+        cfg.model_horizon,
+        exp.NX,
+    )
     return LiftedControlModel(
         e=e,
         f_lift=f_lift,
@@ -202,15 +202,16 @@ def fit_multistep_ridge(
     mode: str,
 ) -> LiftedControlModel:
     gram, rhs, p, cdim = multistep_normal_equations(windows, cfg, mode)
-    e = np.zeros((cfg.model_horizon * exp.NX, p), dtype=float)
-    f_lift = np.zeros((cfg.model_horizon * exp.NX, cfg.model_horizon * cdim), dtype=float)
-    for k in range(cfg.model_horizon):
-        control_cols = p + np.arange((k + 1) * cdim)
-        cols = np.r_[np.arange(p), control_cols]
-        target_cols = slice(k * exp.NX, (k + 1) * exp.NX)
-        theta = exp.ridge_solve(gram[np.ix_(cols, cols)], rhs[cols, target_cols], cfg.ridge, (0,))
-        e[k * exp.NX : (k + 1) * exp.NX] = theta[:p, :].T
-        f_lift[k * exp.NX : (k + 1) * exp.NX, : (k + 1) * cdim] = theta[p:, :].T
+    e, f_lift = kw.causal_multistep_ridge_from_normal_equations(
+        gram,
+        rhs,
+        cfg.model_horizon,
+        exp.NX,
+        p,
+        cdim,
+        cfg.ridge,
+        exp.ridge_solve,
+    )
     return LiftedControlModel(
         e=e,
         f_lift=f_lift,
@@ -226,19 +227,13 @@ def fit_multistep_elastic_net(
     mode: str,
 ) -> LiftedControlModel:
     gram, rhs, p, cdim = multistep_normal_equations(windows, cfg, mode)
-    e = np.zeros((cfg.model_horizon * exp.NX, p), dtype=float)
-    f_lift = np.zeros((cfg.model_horizon * exp.NX, cfg.model_horizon * cdim), dtype=float)
-    iterations = []
-    for k in range(cfg.model_horizon):
-        control_cols = p + np.arange((k + 1) * cdim)
-        cols = np.r_[np.arange(p), control_cols]
-        target_cols = slice(k * exp.NX, (k + 1) * exp.NX)
+    def solve_block(block_gram: np.ndarray, block_rhs: np.ndarray, _h: int, cols: np.ndarray) -> tuple[np.ndarray, dict]:
         l1_weights = np.zeros(cols.size, dtype=float)
         l1_weights[:p] = 1.0
         l1_weights[: 1 + exp.NX] = 0.0
-        theta, info = exp.elastic_net_solve(
-            gram[np.ix_(cols, cols)],
-            rhs[cols, target_cols],
+        return exp.elastic_net_solve(
+            block_gram,
+            block_rhs,
             cfg.elastic_beta,
             cfg.elastic_tau,
             cfg.elastic_max_iter,
@@ -246,9 +241,17 @@ def fit_multistep_elastic_net(
             l1_weights,
             (0,),
         )
-        iterations.append(info["iterations"])
-        e[k * exp.NX : (k + 1) * exp.NX] = theta[:p, :].T
-        f_lift[k * exp.NX : (k + 1) * exp.NX, : (k + 1) * cdim] = theta[p:, :].T
+
+    e, f_lift, info_rows = kw.causal_multistep_from_normal_equations(
+        gram,
+        rhs,
+        cfg.model_horizon,
+        exp.NX,
+        p,
+        cdim,
+        solve_block,
+    )
+    iterations = [row["iterations"] for row in info_rows]
     active = np.max(np.abs(e), axis=0) > 1e-8
     return LiftedControlModel(
         e=e,
@@ -268,21 +271,17 @@ def fit_multistep_elastic_net(
 def predict(model: LiftedControlModel, x0: np.ndarray, theta0: np.ndarray, v_plan: np.ndarray, cfg: exp.Config) -> np.ndarray:
     z = select_model_observables(model, fourier_state_closure_features(x0, theta0))
     u_lift = lifted_control_windows(theta0, v_plan, cfg, model.control_mode)
-    flat = z @ model.e.T + u_lift @ model.f_lift.T
-    return flat.reshape(x0.shape[0], cfg.model_horizon, exp.NX)
+    return kw.direct_predict(model.e, model.f_lift, z, u_lift, cfg.model_horizon, exp.NX)
 
 
 def build_qp(model: LiftedControlModel, theta0: float, cfg: exp.Config) -> tuple[np.ndarray, float, np.ndarray, np.ndarray]:
     f_eff = effective_f(model, theta0, cfg)
     weights = np.tile(np.array([1.0, 0.04, 0.02, 0.0], dtype=float), cfg.model_horizon)
-    fw = f_eff * weights[:, None]
-    gmat = f_eff.T @ fw + cfg.v_penalty * np.eye(cfg.model_horizon)
+    dmat = None
     if cfg.move_penalty > 0.0:
-        dmat = exp.difference_penalty_matrix(cfg.model_horizon)
-        gmat += cfg.move_penalty * (dmat.T @ dmat)
-    gmat = 0.5 * (gmat + gmat.T)
-    lipschitz = 2.0 * max(float(np.linalg.eigvalsh(gmat).max()), 1e-12)
-    return f_eff, gmat, 1.0 / lipschitz, weights
+        dmat = kw.difference_penalty_matrix(cfg.model_horizon)
+    gmat, qstep = kw.build_box_qp_matrices(f_eff, weights, cfg.v_penalty, cfg.move_penalty, dmat)
+    return f_eff, gmat, qstep, weights
 
 
 def run_closed_loop(model: LiftedControlModel, x0: np.ndarray, theta0: float, cfg: exp.Config) -> dict[str, np.ndarray]:
@@ -303,9 +302,9 @@ def run_closed_loop(model: LiftedControlModel, x0: np.ndarray, theta0: float, cf
         f_eff, gmat, qstep, weights = build_qp(model, theta, cfg)
         offset = model.e @ z - target
         hvec = f_eff.T @ (weights * offset)
-        v_plan = exp.solve_box_qp(gmat, hvec, qstep, cfg.v_bound, warm)
+        v_plan = kw.solve_box_qp_fista(gmat, hvec, qstep, cfg.v_bound, warm)
         controls[k] = float(v_plan[0])
-        warm = exp.shifted_warm(v_plan)
+        warm = kw.shifted_warm_start(v_plan)
         x, theta = exp.rk4_step(x, theta, controls[k], cfg.dt)
         states[k + 1] = x
         phases[k + 1] = theta

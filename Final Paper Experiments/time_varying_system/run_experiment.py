@@ -20,6 +20,7 @@ import itertools
 import math
 import os
 from pathlib import Path
+import sys
 import time
 
 os.environ.setdefault(
@@ -30,6 +31,12 @@ os.environ.setdefault("MPLBACKEND", "Agg")
 
 import matplotlib.pyplot as plt
 import numpy as np
+
+COMMON_DIR = Path(__file__).resolve().parents[1]
+if str(COMMON_DIR) not in sys.path:
+    sys.path.insert(0, str(COMMON_DIR))
+
+import koopman_workflow as kw
 
 
 EXP_DIR = Path(__file__).resolve().parent
@@ -300,22 +307,9 @@ def fit_one_step(windows: WindowData, feature_fn, cfg: Config) -> Model:
     z0 = feature_fn(windows.x0, windows.theta0)
     theta1 = wrap_angle(windows.theta0 + OMEGA * cfg.dt)
     z1 = feature_fn(windows.future[:, 0, :], theta1)
-    phi = np.hstack([z0, windows.v[:, :1]])
-    scale = 1.0 / phi.shape[0]
-    theta_hat = ridge_solve(scale * (phi.T @ phi), scale * (phi.T @ z1), cfg.ridge, (0,))
     p = z0.shape[1]
-    a = theta_hat[:p, :].T
-    b = theta_hat[p:, :].T
-    c = decoder_matrix(p)
-    e = np.zeros((cfg.model_horizon * NX, p), dtype=float)
-    f = np.zeros((cfg.model_horizon * NX, cfg.model_horizon), dtype=float)
-    a_power = np.eye(p)
-    for k in range(cfg.model_horizon):
-        a_power = a @ a_power
-        e[k * NX : (k + 1) * NX] = c @ a_power
-        for j in range(k + 1):
-            a_between = np.linalg.matrix_power(a, k - j)
-            f[k * NX : (k + 1) * NX, j : j + 1] = c @ a_between @ b
+    a_row, b_row = kw.fit_row_edmdc(z0, z1, windows.v[:, :1], cfg.ridge, ridge_solve)
+    e, f = kw.condense_row_ab_to_direct_prediction(a_row, b_row, decoder_matrix(p), cfg.model_horizon, NX)
     return Model(e=e, f=f, meta={"observable_dim": p})
 
 
@@ -333,19 +327,16 @@ def normal_equations_for_multistep(
 
 def fit_multistep_ridge(windows: WindowData, feature_fn, cfg: Config) -> Model:
     gram_full, rhs_full, p = normal_equations_for_multistep(windows, feature_fn, cfg.model_horizon)
-    e = np.zeros((cfg.model_horizon * NX, p), dtype=float)
-    f = np.zeros((cfg.model_horizon * NX, cfg.model_horizon), dtype=float)
-    for k in range(cfg.model_horizon):
-        cols = np.r_[np.arange(p), p + np.arange(k + 1)]
-        target_cols = slice(k * NX, (k + 1) * NX)
-        theta = ridge_solve(
-            gram_full[np.ix_(cols, cols)],
-            rhs_full[cols, target_cols],
-            cfg.ridge,
-            (0,),
-        )
-        e[k * NX : (k + 1) * NX] = theta[:p, :].T
-        f[k * NX : (k + 1) * NX, : k + 1] = theta[p:, :].T
+    e, f = kw.causal_multistep_ridge_from_normal_equations(
+        gram_full,
+        rhs_full,
+        cfg.model_horizon,
+        NX,
+        p,
+        1,
+        cfg.ridge,
+        ridge_solve,
+    )
     return Model(e=e, f=f, meta={"observable_dim": p})
 
 
@@ -385,18 +376,13 @@ def elastic_net_solve(
 
 def fit_multistep_elastic_net(windows: WindowData, feature_fn, cfg: Config) -> Model:
     gram_full, rhs_full, p = normal_equations_for_multistep(windows, feature_fn, cfg.model_horizon)
-    e = np.zeros((cfg.model_horizon * NX, p), dtype=float)
-    f = np.zeros((cfg.model_horizon * NX, cfg.model_horizon), dtype=float)
-    iterations = []
-    for k in range(cfg.model_horizon):
-        cols = np.r_[np.arange(p), p + np.arange(k + 1)]
-        target_cols = slice(k * NX, (k + 1) * NX)
+    def solve_block(block_gram: np.ndarray, block_rhs: np.ndarray, _h: int, cols: np.ndarray) -> tuple[np.ndarray, dict]:
         l1_weights = np.zeros(cols.size, dtype=float)
         l1_weights[:p] = 1.0
         l1_weights[: 1 + NX] = 0.0
-        theta, info = elastic_net_solve(
-            gram_full[np.ix_(cols, cols)],
-            rhs_full[cols, target_cols],
+        return elastic_net_solve(
+            block_gram,
+            block_rhs,
             cfg.elastic_beta,
             cfg.elastic_tau,
             cfg.elastic_max_iter,
@@ -404,9 +390,17 @@ def fit_multistep_elastic_net(windows: WindowData, feature_fn, cfg: Config) -> M
             l1_weights,
             (0,),
         )
-        iterations.append(info["iterations"])
-        e[k * NX : (k + 1) * NX] = theta[:p, :].T
-        f[k * NX : (k + 1) * NX, : k + 1] = theta[p:, :].T
+
+    e, f, info_rows = kw.causal_multistep_from_normal_equations(
+        gram_full,
+        rhs_full,
+        cfg.model_horizon,
+        NX,
+        p,
+        1,
+        solve_block,
+    )
+    iterations = [row["iterations"] for row in info_rows]
     active = np.max(np.abs(e), axis=0) > 1e-8
     return Model(
         e=e,
@@ -422,8 +416,8 @@ def fit_multistep_elastic_net(windows: WindowData, feature_fn, cfg: Config) -> M
 
 def predict(model: Model, feature_fn, x0: np.ndarray, theta0: np.ndarray, v_plan: np.ndarray) -> np.ndarray:
     z = feature_fn(x0, theta0)
-    flat = z @ model.e.T + v_plan @ model.f.T
-    return flat.reshape(x0.shape[0], -1, NX)
+    horizon = model.e.shape[0] // NX
+    return kw.direct_predict(model.e, model.f, z, v_plan[:, :horizon], horizon, NX)
 
 
 def prediction_metrics(
@@ -454,26 +448,17 @@ def prediction_metrics(
 
 
 def difference_penalty_matrix(horizon: int) -> np.ndarray:
-    if horizon <= 1:
-        return np.zeros((0, horizon), dtype=float)
-    d = np.zeros((horizon - 1, horizon), dtype=float)
-    for k in range(horizon - 1):
-        d[k, k] = -1.0
-        d[k, k + 1] = 1.0
-    return d
+    return kw.difference_penalty_matrix(horizon)
 
 
 def build_qp_cache(model: Model, cfg: Config) -> tuple[np.ndarray, float, np.ndarray]:
     state_weights_one = np.array([1.0, 0.04, 0.02, 0.0], dtype=float)
     weights = np.tile(state_weights_one, cfg.model_horizon)
-    fw = model.f * weights[:, None]
-    gmat = model.f.T @ fw + cfg.v_penalty * np.eye(cfg.model_horizon)
+    dmat = None
     if cfg.move_penalty > 0.0:
-        d = difference_penalty_matrix(cfg.model_horizon)
-        gmat += cfg.move_penalty * (d.T @ d)
-    gmat = 0.5 * (gmat + gmat.T)
-    lipschitz = 2.0 * max(float(np.linalg.eigvalsh(gmat).max()), 1e-12)
-    return gmat, 1.0 / lipschitz, weights
+        dmat = difference_penalty_matrix(cfg.model_horizon)
+    gmat, qstep = kw.build_box_qp_matrices(model.f, weights, cfg.v_penalty, cfg.move_penalty, dmat)
+    return gmat, qstep, weights
 
 
 def solve_box_qp(
@@ -485,28 +470,11 @@ def solve_box_qp(
     max_iter: int = 500,
     tol: float = 1e-7,
 ) -> np.ndarray:
-    if warm is None:
-        uvec = np.zeros_like(hvec)
-    else:
-        uvec = np.clip(warm.copy(), -bound, bound)
-    yvec = uvec.copy()
-    tval = 1.0
-    for _ in range(max_iter):
-        grad = 2.0 * (gmat @ yvec + hvec)
-        next_u = np.clip(yvec - step * grad, -bound, bound)
-        if np.linalg.norm(next_u - uvec) <= tol * max(1.0, np.linalg.norm(uvec)):
-            return next_u
-        next_t = 0.5 * (1.0 + math.sqrt(1.0 + 4.0 * tval * tval))
-        yvec = next_u + ((tval - 1.0) / next_t) * (next_u - uvec)
-        uvec = next_u
-        tval = next_t
-    return uvec
+    return kw.solve_box_qp_fista(gmat, hvec, step, bound, warm, max_iter, tol)
 
 
 def shifted_warm(v_plan: np.ndarray | None) -> np.ndarray | None:
-    if v_plan is None:
-        return None
-    return np.r_[v_plan[1:], v_plan[-1]]
+    return kw.shifted_warm_start(v_plan)
 
 
 def run_closed_loop(
