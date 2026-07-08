@@ -104,6 +104,44 @@ def one_step_model_from_row_matrices(
     return d4.LiftedControlModel(e=e, f_lift=f_lift, control_dim=cdim, control_mode=mode, meta=meta)
 
 
+def paper_rls_normal_equations_from_rollout(
+    z0: np.ndarray,
+    u_horizon: np.ndarray,
+    true_z: np.ndarray,
+    a_row: np.ndarray,
+    b_row: np.ndarray,
+    cfg: exp.Config,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Accumulate shifted RLS refit statistics from the current rollout.
+
+    Shapes use N_win = number of training windows, p = observable dimension,
+    and cdim = lifted control dimension:
+        z0: (N_win, p)
+        u_horizon: (N_win, H, cdim)
+        true_z: (N_win, H, p)
+        a_row: (p, p), b_row: (cdim, p)
+        gram: (p + cdim, p + cdim), rhs: (p + cdim, p)
+    """
+    p = a_row.shape[0]
+    cdim = b_row.shape[0]
+    gram = np.zeros((p + cdim, p + cdim), dtype=float)
+    rhs = np.zeros((p + cdim, p), dtype=float)
+    zhat = z0.copy()
+    for h in range(cfg.model_horizon - 1):
+        u_shift = u_horizon[:, h + 1, :]
+        target = true_z[:, h + 1, :]
+        gram[:p, :p] += zhat.T @ zhat
+        gram[:p, p:] += zhat.T @ u_shift
+        gram[p:, :p] += u_shift.T @ zhat
+        gram[p:, p:] += u_shift.T @ u_shift
+        rhs[:p, :] += zhat.T @ target
+        rhs[p:, :] += u_shift.T @ target
+        zhat = zhat @ a_row + u_horizon[:, h, :] @ b_row
+
+    scale = 1.0 / (z0.shape[0] * (cfg.model_horizon - 1))
+    return scale * gram, scale * rhs
+
+
 def fit_rls_model(
     windows: exp.WindowData,
     cfg: exp.Config,
@@ -139,25 +177,11 @@ def fit_rls_model(
     stop_reason = "max_iterations"
     iterations_run = 0
     for iteration in range(1, max_iter + 1):
-        gram = np.zeros((p + cdim, p + cdim), dtype=float)
-        rhs = np.zeros((p + cdim, p), dtype=float)
-        zhat = z0.copy()
-        for h in range(cfg.model_horizon - 1):
-            u_shift = u_horizon[:, h + 1, :]
-            target = true_z[:, h + 1, :]
-            gram[:p, :p] += zhat.T @ zhat
-            gram[:p, p:] += zhat.T @ u_shift
-            gram[p:, :p] += u_shift.T @ zhat
-            gram[p:, p:] += u_shift.T @ u_shift
-            rhs[:p, :] += zhat.T @ target
-            rhs[p:, :] += u_shift.T @ target
-            zhat = zhat @ a_row + u_horizon[:, h, :] @ b_row
-
-        scale = 1.0 / (z0.shape[0] * (cfg.model_horizon - 1))
+        gram, rhs = paper_rls_normal_equations_from_rollout(z0, u_horizon, true_z, a_row, b_row, cfg)
         if ridge_beta > 0.0:
-            theta_tilde = exp.ridge_solve(scale * gram, scale * rhs, ridge_beta, (0,))
+            theta_tilde = exp.ridge_solve(gram, rhs, ridge_beta, (0,))
         else:
-            theta_tilde = unregularized_lstsq_from_gram(scale * gram, scale * rhs)
+            theta_tilde = unregularized_lstsq_from_gram(gram, rhs)
         a_tilde = theta_tilde[:p, :]
         b_tilde = theta_tilde[p:, :]
 

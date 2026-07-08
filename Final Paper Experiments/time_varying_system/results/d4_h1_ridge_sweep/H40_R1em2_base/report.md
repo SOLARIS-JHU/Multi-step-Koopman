@@ -3,7 +3,7 @@
 - State observables: full D4 Fourier-state closure.
 - Control lift: `[v, v*sin(theta), v*cos(theta)]`.
 - Models: one-step ridge and direct multi-step ridge.
-- Ridge values now included: `1e-05, 0.0001, 0.001, 0.003, 0.005, 0.006, 0.007, 0.008`.
+- Ridge values: `1e-05, 0.0001, 0.001, 0.003, 0.005, 0.006, 0.007, 0.008`.
 - Horizon: `40`.
 - MPC steps: `500`.
 - Control penalty R: `0.01`.
@@ -39,14 +39,14 @@
 
 | ridge | case | figure |
 |---:|---|---|
-| 1e-05 | far_below_rest_phase2 | `figures/d4_h1_ridge_sweep/H40_R1em2_base/ridge_1e-05_far_below_rest_phase2.png` |
-| 0.0001 | far_below_rest_phase2 | `figures/d4_h1_ridge_sweep/H40_R1em2_base/ridge_0p0001_far_below_rest_phase2.png` |
-| 0.001 | far_below_rest_phase2 | `figures/d4_h1_ridge_sweep/H40_R1em2_base/ridge_0p001_far_below_rest_phase2.png` |
-| 0.003 | far_below_rest_phase2 | `figures/d4_h1_ridge_sweep/H40_R1em2_base/ridge_0p003_far_below_rest_phase2.png` |
-| 0.005 | far_below_rest_phase2 | `figures/d4_h1_ridge_sweep/H40_R1em2_base/ridge_0p005_far_below_rest_phase2.png` |
-| 0.006 | far_below_rest_phase2 | `figures/d4_h1_ridge_sweep/H40_R1em2_base/ridge_0p006_far_below_rest_phase2.png` |
-| 0.007 | far_below_rest_phase2 | `figures/d4_h1_ridge_sweep/H40_R1em2_base/ridge_0p007_far_below_rest_phase2.png` |
-| 0.008 | far_below_rest_phase2 | `figures/d4_h1_ridge_sweep/H40_R1em2_base/ridge_0p008_far_below_rest_phase2.png` |
+| 1e-05 | far_below_rest_phase2 | `figures\d4_h1_ridge_sweep\H40_R1em2_base\ridge_1e-05_far_below_rest_phase2.png` |
+| 0.0001 | far_below_rest_phase2 | `figures\d4_h1_ridge_sweep\H40_R1em2_base\ridge_0p0001_far_below_rest_phase2.png` |
+| 0.001 | far_below_rest_phase2 | `figures\d4_h1_ridge_sweep\H40_R1em2_base\ridge_0p001_far_below_rest_phase2.png` |
+| 0.003 | far_below_rest_phase2 | `figures\d4_h1_ridge_sweep\H40_R1em2_base\ridge_0p003_far_below_rest_phase2.png` |
+| 0.005 | far_below_rest_phase2 | `figures\d4_h1_ridge_sweep\H40_R1em2_base\ridge_0p005_far_below_rest_phase2.png` |
+| 0.006 | far_below_rest_phase2 | `figures\d4_h1_ridge_sweep\H40_R1em2_base\ridge_0p006_far_below_rest_phase2.png` |
+| 0.007 | far_below_rest_phase2 | `figures\d4_h1_ridge_sweep\H40_R1em2_base\ridge_0p007_far_below_rest_phase2.png` |
+| 0.008 | far_below_rest_phase2 | `figures\d4_h1_ridge_sweep\H40_R1em2_base\ridge_0p008_far_below_rest_phase2.png` |
 
 CSV outputs:
 

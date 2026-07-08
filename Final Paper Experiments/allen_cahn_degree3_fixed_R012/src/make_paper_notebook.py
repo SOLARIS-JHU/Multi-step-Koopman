@@ -123,6 +123,10 @@ def find_repo_root(start: Path) -> Path:
     for candidate in [start.resolve(), *start.resolve().parents]:
         if (candidate / "generate_allen_cahn_dataset.py").exists():
             return candidate
+        if (candidate / "Final Paper Experiments").exists() and (candidate / ".git").exists():
+            return candidate
+        if (candidate / "reproduce.py").exists() and (candidate / "allen_cahn_degree3_fixed_R012").exists():
+            return candidate
     raise RuntimeError("Could not locate repository root from the current working directory.")
 
 
@@ -423,10 +427,12 @@ markdown(
 ## Load data and identify one-step / direct multi-step models
 
 Both models use the same regression-row starts: each trajectory contributes
-`TRAIN_HORIZON - MODEL_HORIZON + 1` windows. The direct multi-step model maps
-`(x_t, u_t, ..., u_{t+H-1})` to `(x_{t+1}, ..., x_{t+H})`; the one-step model
-maps `(x_t, u_t)` to `psi(x_{t+1})` from those same starts and is condensed over
-the MPC horizon.
+`TRAIN_HORIZON - MODEL_HORIZON + 1` windows. The one-step model maps
+`(x_t, u_t)` to `psi(x_{t+1})` from those same starts and is condensed over the
+MPC horizon. The direct multi-step model is fit horizon-by-horizon: horizon
+block `k` maps `(x_t, u_t, ..., u_{t+k})` to `x_{t+k+1}`, which enforces the
+same causal lower-triangular control structure used by the Duffing and
+time-varying-system experiments.
 
 The ridge fits solve normal equations with a shared Gram matrix. For a feature
 matrix $\Phi$ and target matrix $Y$, the ridge estimate is
@@ -440,7 +446,8 @@ $$
 where the constant observable column is left unpenalized and
 `RIDGE = 1e-2`. The single-step ridge model is first fit in lifted coordinates
 and then condensed over `MODEL_HORIZON = 20`; the direct multi-step ridge model
-fits the full horizon map in one regression.
+uses one shared Gram matrix, then solves one prefix-control regression per
+horizon block.
 
 The elastic-net multi-step model is loaded from the cached causal fit with
 `ELASTIC_NET_TAU = 1e-1` and `ELASTIC_NET_BETA = 1e-4`. For each horizon block
@@ -938,9 +945,20 @@ def fit_multistep_model() -> tuple[np.ndarray, np.ndarray, dict]:
     compute_seconds = time.perf_counter() - stage_start
 
     stage_start = time.perf_counter()
-    theta_ms = solve_from_normal_equations(multi_gram, multi_rhs, RIDGE)
-    e_ms = theta_ms[:p, :].T
-    f_ms = theta_ms[p:, :].T
+    e_ms = np.zeros((MODEL_HORIZON * NX, p), dtype=float)
+    f_ms = np.zeros((MODEL_HORIZON * NX, MODEL_HORIZON * N_CONTROLS), dtype=float)
+    for h in range(MODEL_HORIZON):
+        rows = slice(h * NX, (h + 1) * NX)
+        target_cols = rows
+        control_cols = p + np.arange((h + 1) * N_CONTROLS)
+        cols = np.r_[np.arange(p), control_cols]
+        theta_h = solve_from_normal_equations(
+            multi_gram[np.ix_(cols, cols)],
+            multi_rhs[cols, target_cols],
+            RIDGE,
+        )
+        e_ms[rows, :] = theta_h[:p, :].T
+        f_ms[rows, : (h + 1) * N_CONTROLS] = theta_h[p:, :].T
     solve_seconds = time.perf_counter() - stage_start
     total_seconds = time.perf_counter() - total_start
 
@@ -950,6 +968,7 @@ def fit_multistep_model() -> tuple[np.ndarray, np.ndarray, dict]:
             "multi_step_compute_seconds": compute_seconds,
             "multi_step_solve_seconds": solve_seconds,
             "multi_step_total_seconds": total_seconds,
+            "multi_step_fit": "causal horizon-wise ridge",
         }
     )
     print(

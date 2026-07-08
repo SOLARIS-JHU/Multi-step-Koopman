@@ -125,7 +125,7 @@ def reproduce_allen_cahn(full_simulation: bool) -> None:
 
 def reproduce_duffing(full_simulation: bool) -> None:
     if full_simulation:
-        execute_notebook(DUFFING_DIR / "notebooks" / "duffing_rls_comparison.ipynb")
+        execute_notebook(DUFFING_DIR / "notebooks" / "duffing_experiment_implementation.ipynb")
     execute_notebook(ROOT / "duffing_final_paper.ipynb")
 
 
