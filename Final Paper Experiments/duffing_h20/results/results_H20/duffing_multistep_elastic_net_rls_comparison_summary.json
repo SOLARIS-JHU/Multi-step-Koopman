@@ -5,9 +5,9 @@
   "single_step_mse_final": 204379271214.75363,
   "multi_step_mse_final": 0.0015054910996875003,
   "multi_step_pruned_mse_final": 0.002945127726569185,
-  "rls_mse_final": 1610.2654156333367,
+  "rls_mse_final": 1610.265415633336,
   "rls_iterations_run": 200,
   "rls_stop_reason": "max_iterations",
   "rls_rel_fixed_final": 3.932693644537772,
-  "results_dir": "/Users/leqizhou/Documents/Multi-step-Koopman/Final Paper Experiments/duffing_h20/results/results_H20"
+  "results_dir": "results/results_H20"
 }
