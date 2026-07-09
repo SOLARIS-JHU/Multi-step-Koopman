@@ -27,6 +27,11 @@ experiment with:
 - model caches used by the fixed-R notebook in `results/`
 - fixed-`R0p12` paper figures in `figures/`
 
+The generated notebook uses `../koopman_workflow.py` for the shared Koopman
+identification and direct-MPC helper routines. Allen-Cahn-specific code remains
+in this folder for the PDE integrator, actuator profiles, degree-3 dictionary,
+data layout, NMPC baseline, and plotting.
+
 Use `../allen_cahn_final_paper.ipynb` to regenerate the final paper plots.
 
 ## Omitted

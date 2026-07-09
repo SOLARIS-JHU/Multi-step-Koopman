@@ -13,6 +13,16 @@ plots can be rebuilt without repeating long simulations. The simulation and
 model-identification sources are included beside each case study so the cached
 data are reproducible.
 
+## Shared Workflow Helpers
+
+The common Koopman identification and direct-MPC algebra is centralized in
+`koopman_workflow.py`. Duffing, TVS, and Allen-Cahn still keep their own
+dictionaries, simulators, data generation, and plotting code, but they call this
+shared helper module for the common workflow pieces: row-convention EDMDc,
+one-step `A/B` condensation into direct `E/F`, causal direct multi-step fitting,
+paper-style shifted-refit RLS, direct open-loop prediction, and box-QP MPC
+utilities.
+
 ## Reproduce Final Figures
 
 From this folder, regenerate the paper figures from the included simulation
@@ -47,6 +57,8 @@ simulation notebook.
 
 ## Source Mapping
 
+- Shared Koopman workflow helpers:
+  `koopman_workflow.py`.
 - TVS full simulation:
   `time_varying_system/run_d4_h1_ridge_sweep.py` and
   `time_varying_system/run_d4_h1_paper_model_comparison.py`.

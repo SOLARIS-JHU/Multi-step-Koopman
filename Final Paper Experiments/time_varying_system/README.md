@@ -21,6 +21,11 @@ so that `v` is the MPC input and `u` is an augmented state (note that the roles 
 
 More details about experiment parameters and training data can be found in `figures/d4_h1_ridge_sweep/H40_R1em2_base/EXPERIMENT_SUMMARY.md`.
 
+The final-paper scripts use `../koopman_workflow.py` for the shared Koopman
+identification and direct-MPC helper routines. TVS-specific code remains in this
+folder for the D4/H1 dictionary, phase-lifted controls, simulator, case
+definitions, and plotting.
+
 ## Dictionary Ladder
 
 - `D0`: raw state `[y, ydot, yddot, u]` plus Fourier phase
