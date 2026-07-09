@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="458" height="730" viewBox="0 0 458 730" role="img" aria-labelledby="title desc">
+  <title id="title">Algorithm 1 Elastic-net-regularized multi-step EDMD with pruning of nonlinear observables</title>
+  <desc id="desc">Algorithm listing for elastic-net-regularized multi-step EDMD with pruning of nonlinear observables.</desc>
+  <rect width="458" height="730" fill="#fff"/>
+  <line x1="8" y1="23" x2="450" y2="23" stroke="#111" stroke-width="1"/>
+  <line x1="8" y1="174" x2="450" y2="174" stroke="#111" stroke-width="1"/>
+  <line x1="8" y1="674" x2="450" y2="674" stroke="#111" stroke-width="1"/>
+  <text font-family="Times New Roman, Times, serif" fill="#111" font-size="16.5">
+    <tspan x="14" y="41" font-weight="700">Algorithm 1</tspan>
+    <tspan dx="5">Elastic-net-regularized multi-step EDMD</tspan>
+    <tspan x="14" y="61">with pruning of nonlinear observables</tspan>
+
+    <tspan x="14" y="88" font-weight="700">Input:</tspan>
+    <tspan dx="5">Dataset D = {(x</tspan>
+    <tspan font-size="11" baseline-shift="sub">j,k</tspan>
+    <tspan>, x</tspan>
+    <tspan font-size="11" baseline-shift="sub">j,0</tspan>
+    <tspan>, u</tspan>
+    <tspan font-size="11" baseline-shift="sub">j,k-1</tspan>
+    <tspan>)}  ∀j ∈</tspan>
+    <tspan x="14" y="108">[1, M</tspan>
+    <tspan font-size="11" baseline-shift="sub">k</tspan>
+    <tspan>], ∀k ∈ [1, H], the initial library of nonlinear</tspan>
+    <tspan x="14" y="128">observables ψ : R</tspan>
+    <tspan font-size="11" baseline-shift="super">n</tspan>
+    <tspan font-size="9" baseline-shift="sub">x</tspan>
+    <tspan> → R</tspan>
+    <tspan font-size="11" baseline-shift="super">N</tspan>
+    <tspan>, regularization parameters</tspan>
+    <tspan x="14" y="148">β &gt; 0, τ &gt; 0, the pruning parameter ε</tspan>
+    <tspan font-size="11" baseline-shift="sub">E</tspan>
+    <tspan> &gt; 0, the MPC</tspan>
+    <tspan x="14" y="168">prediction horizon length H.</tspan>
+
+    <tspan x="30" y="195">1. Divide D into H pieces: for k = 1, ..., H</tspan>
+    <tspan x="95" y="239">D</tspan>
+    <tspan font-size="11" baseline-shift="sub">k</tspan>
+    <tspan> = {(x</tspan>
+    <tspan font-size="11" baseline-shift="sub">j,k</tspan>
+    <tspan>, x</tspan>
+    <tspan font-size="11" baseline-shift="sub">j,0</tspan>
+    <tspan>, u</tspan>
+    <tspan font-size="11" baseline-shift="sub">j,0</tspan>
+    <tspan>, ..., u</tspan>
+    <tspan font-size="11" baseline-shift="sub">j,k-1</tspan>
+    <tspan>)}</tspan>
+    <tspan font-size="11" baseline-shift="super">M</tspan>
+    <tspan font-size="9" baseline-shift="sub">k</tspan>
+    <tspan x="382" y="231" font-size="11">;</tspan>
+    <tspan x="362" y="249" font-size="11">j=1</tspan>
+    <tspan x="30" y="282">2. Prepare the matrix G (36) by computing ψ(x</tspan>
+    <tspan font-size="11" baseline-shift="sub">j,0</tspan>
+    <tspan>);</tspan>
+    <tspan x="30" y="304">3. for k = 1, ..., H (in parallel):</tspan>
+    <tspan x="48" y="326">3.1. Prepare the matrix H</tspan>
+    <tspan font-size="11" baseline-shift="sub">k</tspan>
+    <tspan> (36);</tspan>
+    <tspan x="48" y="348">3.2. for i = 1, ..., n</tspan>
+    <tspan font-size="11" baseline-shift="sub">x</tspan>
+    <tspan> (in parallel):</tspan>
+    <tspan x="70" y="370">3.2.1. Prepare the vector h</tspan>
+    <tspan font-size="11" baseline-shift="super">i</tspan>
+    <tspan font-size="11" baseline-shift="sub">k</tspan>
+    <tspan> (37);</tspan>
+    <tspan x="70" y="392">3.2.2. E</tspan>
+    <tspan font-size="11" baseline-shift="sub">k,i</tspan>
+    <tspan>, F</tspan>
+    <tspan font-size="11" baseline-shift="sub">k,i</tspan>
+    <tspan> ← the solution of (38);</tspan>
+    <tspan x="48" y="414">3.3. Get E</tspan>
+    <tspan font-size="11" baseline-shift="sub">k</tspan>
+    <tspan> by combining E</tspan>
+    <tspan font-size="11" baseline-shift="sub">k,i</tspan>
+    <tspan>:  E</tspan>
+    <tspan font-size="11" baseline-shift="sub">k</tspan>
+    <tspan> ←</tspan>
+    <tspan x="92" y="436">(⋯, E</tspan>
+    <tspan font-size="11" baseline-shift="sub">k,i</tspan>
+    <tspan>, ⋯)</tspan>
+    <tspan font-size="11" baseline-shift="super">⊤</tspan>
+    <tspan>;</tspan>
+    <tspan x="48" y="458">3.4. Get F</tspan>
+    <tspan font-size="11" baseline-shift="sub">k</tspan>
+    <tspan> by combining F</tspan>
+    <tspan font-size="11" baseline-shift="sub">k,i</tspan>
+    <tspan>:  F</tspan>
+    <tspan font-size="11" baseline-shift="sub">k</tspan>
+    <tspan> ←</tspan>
+    <tspan x="92" y="480">(⋯, F</tspan>
+    <tspan font-size="11" baseline-shift="sub">k,i</tspan>
+    <tspan>, ⋯)</tspan>
+    <tspan font-size="11" baseline-shift="super">⊤</tspan>
+    <tspan>;</tspan>
+    <tspan x="30" y="502">4. Get E, F by combining E</tspan>
+    <tspan font-size="11" baseline-shift="sub">k</tspan>
+    <tspan>, F</tspan>
+    <tspan font-size="11" baseline-shift="sub">k</tspan>
+    <tspan>;</tspan>
+    <tspan x="30" y="524">5. The index set L ← ∅;</tspan>
+    <tspan x="30" y="546">6. for l = 1, ..., N: if E</tspan>
+    <tspan font-size="11" baseline-shift="sub">l</tspan>
+    <tspan> (the l-th column of E)</tspan>
+    <tspan x="48" y="568">that ||E</tspan>
+    <tspan font-size="11" baseline-shift="sub">l</tspan>
+    <tspan>||</tspan>
+    <tspan font-size="11" baseline-shift="sub">∞</tspan>
+    <tspan> &lt; ε</tspan>
+    <tspan font-size="11" baseline-shift="sub">E</tspan>
+    <tspan>, then set L ← L ∪ {l}; end</tspan>
+    <tspan x="30" y="590">7. Pruning E: E ← E</tspan>
+    <tspan font-size="11" baseline-shift="sub">Lᶜ</tspan>
+    <tspan>;</tspan>
+    <tspan x="30" y="612">8. Pruning the nonlinear observable ψ: ψ ← ψ</tspan>
+    <tspan font-size="11" baseline-shift="sub">Lᶜ</tspan>
+    <tspan>;</tspan>
+    <tspan x="30" y="634">9. N ← card(L);</tspan>
+    <tspan x="30" y="656">10. end.</tspan>
+  </text>
+  <text font-family="Times New Roman, Times, serif" fill="#111" font-size="16.5">
+    <tspan x="14" y="697" font-weight="700">Output:</tspan>
+    <tspan dx="5">Multi-step Koopman predictor with E, F ma-</tspan>
+    <tspan x="14" y="717">trices, and nonlinear observables ψ.</tspan>
+  </text>
+</svg>
