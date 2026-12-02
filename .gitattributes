@@ -1,0 +1,3 @@
+/website/** text=auto eol=lf
+/website/research/abstract-source/graphical-abstract-static.svg -text
+/website/research/abstract-source/paper-abstracts-v13.js -text

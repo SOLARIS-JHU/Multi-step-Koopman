@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multi-Step Koopman Learning for MPC | SOLARIS</title>
+  <meta name="description" content="Learn the prediction horizon directly. Convex least-squares multi-step Koopman learning with dictionary pruning for model predictive control.">
+  <meta name="theme-color" content="#002d72">
+  <link rel="canonical" href="https://solaris-jhu.github.io/Multi-step-Koopman/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Least-Squares Multi-Step Koopman Operator Learning for Model Predictive Control">
+  <meta property="og:description" content="Learning the prediction horizon directly, with convex identification, sparse observables, and quadratic-program model predictive control.">
+  <meta property="og:url" content="https://solaris-jhu.github.io/Multi-step-Koopman/">
+  <meta property="og:image" content="https://solaris-jhu.github.io/Multi-step-Koopman/static/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Multi-step Koopman learning: direct horizon prediction, dictionary pruning, and model predictive control.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="citation_title" content="Least-Squares Multi-Step Koopman Operator Learning for Model Predictive Control">
+  <meta name="citation_author" content="Wu, Liang">
+  <meta name="citation_author" content="Tan, Wallace Gian Yion">
+  <meta name="citation_author" content="Zhou, Leqi">
+  <meta name="citation_author" content="Braatz, Richard D.">
+  <meta name="citation_author" content="Drgona, Jan">
+  <meta name="citation_publication_date" content="2026/01/17">
+  <meta name="citation_arxiv_id" content="2601.11901">
+  <meta name="citation_doi" content="10.48550/arXiv.2601.11901">
+  <meta name="citation_pdf_url" content="https://arxiv.org/pdf/2601.11901v1">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"ScholarlyArticle","headline":"Least-Squares Multi-Step Koopman Operator Learning for Model Predictive Control","author":[{"@type":"Person","name":"Liang Wu","affiliation":[{"@type":"Organization","name":"Johns Hopkins University"},{"@type":"Organization","name":"Massachusetts Institute of Technology"}]},{"@type":"Person","name":"Wallace Gian Yion Tan","affiliation":{"@type":"Organization","name":"Massachusetts Institute of Technology"}},{"@type":"Person","name":"Leqi Zhou","affiliation":{"@type":"Organization","name":"Massachusetts Institute of Technology"}},{"@type":"Person","name":"Richard D. Braatz","affiliation":{"@type":"Organization","name":"Massachusetts Institute of Technology"}},{"@type":"Person","name":"Jan Drgona","affiliation":{"@type":"Organization","name":"Johns Hopkins University"}}],"datePublished":"2026-01-17","identifier":"arXiv:2601.11901v1","sameAs":"https://arxiv.org/abs/2601.11901v1","url":"https://solaris-jhu.github.io/Multi-step-Koopman/","image":"https://solaris-jhu.github.io/Multi-step-Koopman/static/og.png","about":"Least-squares multi-step Koopman operator learning for model predictive control"}</script>
+  <link rel="icon" type="image/png" href="static/logos/solaris.png">
+  <link rel="stylesheet" href="static/fonts/fonts.css">
+  <link rel="stylesheet" href="static/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="static/vendor/katex/katex.min.js"></script>
+  <script defer src="static/vendor/katex/auto-render.min.js"></script>
+  <script defer src="main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="site-nav wrap" aria-label="Project navigation">
+  <a class="brand" href="https://solaris-jhu.github.io/solaris-website/">SOLARIS LAB</a>
+  <div class="nav-links"><a href="#problem">Problem</a><a href="#method">Method</a><a href="#theory">Theory</a><a href="#results">Results</a><a href="#resources">Resources</a></div>
+</nav>
+<main id="main">
+  <section class="hero" aria-labelledby="paper-title">
+    <div class="wrap">
+      <header class="hero-head">
+        <p class="eyebrow"><span class="pill">Multi-step Koopman</span> arXiv preprint · 2026</p>
+        <h1 id="paper-title">Least-Squares Multi-Step Koopman Operator Learning for Model Predictive Control</h1>
+        <p class="authors">
+          <span><a href="https://sites.google.com/view/liangdot/homepage">Liang Wu</a><sup>1,2,*</sup></span>
+          <span>Wallace Gian Yion Tan<sup>2,*</sup></span>
+          <span>Leqi Zhou<sup>2</sup></span>
+          <span>Richard D. Braatz<sup>2</sup></span>
+          <span><a href="https://drgona.github.io/">Jan Drgona</a><sup>1</sup></span>
+        </p>
+        <p class="affiliations"><sup>1</sup> Johns Hopkins University &nbsp; <sup>2</sup> Massachusetts Institute of Technology<br><sup>*</sup> Equal contributions · Corresponding author: <a href="mailto:wliang14@jh.edu">Liang Wu</a></p>
+        <div class="buttons" aria-label="Paper resources">
+          <a class="btn btn-primary" href="https://arxiv.org/abs/2601.11901v1">arXiv paper</a>
+          <a class="btn" href="https://github.com/SOLARIS-JHU/Multi-step-Koopman">Code</a>
+          <a class="btn" href="https://github.com/SOLARIS-JHU/Multi-step-Koopman/tree/main/Final%20Paper%20Experiments">Experiment notebooks</a>
+          <a class="btn" href="#citation">BibTeX</a>
+        </div>
+      </header>
+      <p class="summary"><strong>Learning the prediction horizon directly—for nonlinear control with convex optimization.</strong> Fit the multi-step mapping that model predictive control actually uses. Learn it with least squares, prune redundant observables, and optimize control inputs in a compact quadratic program.</p>
+      <div class="logos" aria-label="Universities and laboratory">
+        <a href="https://www.jhu.edu/" aria-label="Johns Hopkins Whiting School of Engineering"><img src="static/logos/jhu-whiting.svg" width="240" height="64" alt="Johns Hopkins Whiting School of Engineering"></a>
+        <a href="https://www.mit.edu/" aria-label="Massachusetts Institute of Technology"><img class="mit-logo" src="static/logos/mit.svg" width="867" height="200" alt="Massachusetts Institute of Technology"></a>
+        <a href="https://solaris-jhu.github.io/solaris-website/" aria-label="SOLARIS Lab"><img class="lab-logo" src="static/logos/solaris.png" width="240" height="199" alt="SOLARIS Lab"></a>
+      </div>
+      <figure class="graphical-abstract">
+        <object id="abstract-animation" data="static/figures/graphical-abstract-animated.svg" type="image/svg+xml" aria-label="Animated SOLARIS graphical abstract: trajectory windows, independent least-squares fits, optional dictionary pruning, and direct multi-step predictions.">
+          <img src="static/figures/graphical-abstract.svg" width="760" height="392" alt="Direct multi-step Koopman prediction and a pruned dictionary of observables for model predictive control.">
+        </object>
+        <div class="abstract-controls">
+          <button class="btn" id="toggle-animation" type="button" disabled>Pause animation</button>
+          <button class="btn" id="restart-animation" type="button" disabled>Restart</button>
+          <a href="static/figures/graphical-abstract.svg">View full size</a>
+        </div>
+        <figcaption>Trajectory windows provide lifted initial states, control sequences, and target states. Independent least-squares fits identify the direct prediction matrices; optional dictionary pruning reduces the representation. The resulting model predicts each future state from the current lifted state and preceding inputs. This is a conceptual animation; the original simulation plots appear below.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="problem" aria-labelledby="problem-title">
+    <div class="wrap">
+      <h2 id="problem-title">Learn the horizon that the controller needs</h2>
+      <div class="two-col">
+        <div class="prose">
+          <p><strong>Model predictive control (MPC)</strong> repeatedly predicts the future, optimizes a sequence of actions, and applies the first action. For nonlinear systems, solving that optimization directly can be expensive.</p>
+          <p>Koopman models lift the state into a dictionary of nonlinear observables. Conventional <strong>extended dynamic mode decomposition (EDMD)</strong> fits a one-step linear predictor, then applies it repeatedly. Small model errors can grow across that rollout. Fitting its matrix powers to a multi-step loss also makes identification nonconvex.</p>
+          <p class="small"><strong>Summary of the contribution.</strong> The proposed method learns the condensed multi-step state–input mapping directly. This preserves convex identification while aligning its objective with the finite prediction horizon.</p>
+        </div>
+        <div class="equation-card">
+          <h3>A direct map to future states</h3>
+          <div class="math">$$X=\mathbf E\psi(x(t))+\mathbf F U$$</div>
+          <p>Here \(X=\operatorname{vec}[x_{t+1},\ldots,x_{t+H}]\) stacks the predicted states, \(U=\operatorname{vec}[u_t,\ldots,u_{t+H-1}]\) stacks the inputs, and \(\psi\) is a fixed nonlinear lifting map.</p>
+          <p>Each horizon block uses only the inputs that precede it. This causal structure makes \(\mathbf F\) block lower triangular. The learned blocks need not be powers of a single one-step model.</p>
+          <p class="source">Sections 2.2–3, Equations (8), (12), and (14)–(15).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="method" class="alt" aria-labelledby="method-title">
+    <div class="wrap">
+      <h2 id="method-title">From trajectory data to closed-loop control</h2>
+      <p class="prose">The predictor is identified and pruned offline. Online, it supplies horizon predictions inside an MPC optimization; a solver still computes the control action.</p>
+      <div class="two-col method-columns">
+        <div>
+          <h3>Offline: identify and prune</h3>
+          <ol class="process-list">
+            <li><strong>Collect trajectories and evaluate the dictionary.</strong> Pair each initial state with future states and applied inputs up to horizon \(H\). Compute the predefined observables \(\psi(x_{j,0})\).</li>
+            <li><strong>Fit each horizon and state coordinate.</strong> Regress the future state on its initial observables and preceding inputs. The independent convex subproblems can be solved in parallel.</li>
+            <li><strong>Optionally regularize and remove unused observables.</strong> Elastic-net regularization adds an \(\ell_1\) penalty on observable coefficients and a quadratic penalty on the regression coefficients. Remove dictionary functions whose coefficients remain below the pruning threshold across horizons and state coordinates.</li>
+          </ol>
+        </div>
+        <div>
+          <h3>Online: measure, optimize, apply</h3>
+          <ol class="process-list">
+            <li><strong>Lift the measured state.</strong> Evaluate the retained observables once at the current state \(x(t)\).</li>
+            <li><strong>Solve the condensed quadratic program.</strong> Optimize the input sequence using the learned prediction map, quadratic state/input costs, and the specified bounds.</li>
+            <li><strong>Apply the first input and repeat.</strong> Feed the newly measured state back into the next MPC problem. Identification is not repeated at each control step.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="equation-card training-loss">
+        <h3>Convex multi-step identification</h3>
+        <div class="math">$$\min_{\mathbf E,\mathbf F}\;\sum_{j=1}^{M_m}\left\|X_j-\mathbf E\psi(x_{j,0})-\mathbf F U_j\right\|_2^2$$</div>
+        <p>The unregularized objective fits the whole state trajectory. Causal blocks are learned using only earlier inputs. The regularized variant retains this separability and encourages a smaller dictionary.</p>
+        <p class="source">Section 3, Equations (12), (14)–(15); Section 5, regularized objective (61); Algorithm 1 in Appendix C.</p>
+      </div>
+      <details>
+        <summary>The online MPC problem</summary>
+        <div class="math">$$\begin{aligned}\min_U\quad &amp; U^\top\bar R U+X^\top\bar QX\\\text{subject to}\quad &amp;X=\mathbf E\psi(x(t))+\mathbf F U,\\&amp;\mathbf 1_H\otimes x_{\min}\le X\le\mathbf 1_H\otimes x_{\max},\\&amp;\mathbf 1_H\otimes u_{\min}\le U\le\mathbf 1_H\otimes u_{\max}.\end{aligned}$$</div>
+        <p>With positive semidefinite state weights and positive definite input weights, this is a convex quadratic program. The decision variables are the inputs; a larger lifting dictionary does not add decision variables. State bounds constrain the surrogate predictions. The paper’s numerical examples use input bounds and omit state bounds.</p>
+        <p class="source">Section 2.2, Equation (10); experimental settings in Section 6.</p>
+      </details>
+    </div>
+  </section>
+
+  <section id="theory" aria-labelledby="theory-title">
+    <div class="wrap">
+      <h2 id="theory-title">A different source of long-horizon error</h2>
+      <div class="two-col">
+        <div class="prose"><h3>Repeated one-step prediction</h3><p>Repeated application of an approximate one-step operator propagates intermediate errors. The paper’s bound contains an accumulation over the horizon and can grow exponentially when the relevant operator factors exceed one.</p></div>
+        <div class="prose"><h3>Direct multi-step prediction</h3><p>Each horizon has its own regression target. Its bound depends on approximation and finite-sample errors for that target mapping, without composing estimated intermediate operators. The bound can still depend on horizon through the target dynamics.</p></div>
+      </div>
+      <p class="source">Sections 4.1–4.3, Theorems 1–2, Equations (42)–(43) and (56); Appendix A. The analysis treats autonomous dynamics on a compact domain with smoothness, bounded-operator, Legendre-basis, and independent-sampling assumptions. It does not establish general closed-loop stability or robust constraint satisfaction for the controlled examples.</p>
+    </div>
+  </section>
+
+  <section id="results" class="alt" aria-labelledby="results-title">
+    <div class="wrap">
+      <h2 id="results-title">Longer predictions. Smaller dictionaries.</h2>
+      <p class="results-punchline"><strong>Retain the plotted multi-step prediction accuracy with 25 of 66 observables for van der Pol and 13 of 120 for Duffing.</strong></p>
+      <p class="prose">The arXiv v1 experiments compare one-step EDMD, direct multi-step prediction, and its pruned variant on two simulated nonlinear oscillators. The original plots show nearly overlapping prediction errors for the two multi-step models, while one-step errors grow at longer horizons.</p>
+      <div class="facts">
+        <div class="card"><div class="fact-value">66 → 25</div><strong>Van der Pol observables</strong><p>Pruned dictionary, with nearly identical plotted multi-step MSE.</p></div>
+        <div class="card"><div class="fact-value">120 → 13</div><strong>Duffing observables</strong><p>Pruned dictionary, with nearly identical plotted multi-step MSE.</p></div>
+        <div class="card"><div class="fact-value">20 / 50</div><strong>Prediction steps</strong><p>Van der Pol / Duffing horizons used for multi-step identification.</p></div>
+      </div>
+      <p class="source">Section 6, arXiv:2601.11901v1. These are simulation observations, not measured hardware speedups.</p>
+
+      <div class="subsection">
+        <h3>Van der Pol: predicting a strongly nonlinear oscillator</h3>
+        <p class="prose">The two multi-step models remain accurate across the tested prediction horizon. In the closed-loop example, both regulate the oscillator toward the origin while respecting the input bounds. The one-step model was excluded from that control test because of its poor long-horizon predictions.</p>
+        <div class="result-pair">
+          <figure class="figure">
+            <a href="static/figures/vdp_mse_and_traj.pdf" aria-label="Open original van der Pol prediction plot as a vector PDF"><img src="static/figures/vdp_mse_and_traj.png" loading="lazy" alt="Van der Pol log10 prediction MSE versus step: blue multi-step and green pruned curves overlap, while dashed red one-step errors rise sharply at the end. The lower panel shows an example one-step rollout deviating from the true x2 trajectory." width="1424" height="1730"></a>
+            <figcaption><strong>Prediction.</strong> Original paper Figure 1. Top: logarithmic mean-squared state error versus prediction step. Bottom: a true trajectory and a one-step prediction. Red denotes one-step EDMD; blue and green denote multi-step and pruned multi-step prediction.</figcaption>
+          </figure>
+          <figure class="figure">
+            <a href="static/figures/vdp_closedloop2.pdf" aria-label="Open original van der Pol closed-loop plot as a vector PDF"><img src="static/figures/vdp_closedloop2.png" loading="lazy" alt="Van der Pol simulated state and input trajectories for multi-step MPC and pruned multi-step MPC, approaching the origin with inputs bounded by −10 and 10." width="1424" height="1822"></a>
+            <figcaption><strong>Feedback control.</strong> Original paper Figure 2. State and input trajectories for the two multi-step controllers. Input limits: \([-10,10]\); no state constraints. Solid and dashed state traces compare the full and pruned models.</figcaption>
+          </figure>
+        </div>
+        <details>
+          <summary>Van der Pol experiment settings</summary>
+          <p>Training: 200,000 trajectories, horizon \(H=20\), sampling interval \(T_s=0.01\) s, initial states uniform in \([-2,2]^2\), fourth-order Runge–Kutta integration, and pseudo-random binary inputs of amplitude 0.5. Scaled Legendre polynomials have total degree at most 10; the pruning threshold is \(10^{-3}\). Dynamics parameters: \(\mu=5\), \(\omega_0=0.8\).</p>
+          <p>The metric is mean squared Euclidean state error at each prediction step. The paper does not provide confidence intervals, a separate test-set size, or hardware timing measurements for these plots.</p>
+        </details>
+      </div>
+
+      <div class="subsection">
+        <h3>Duffing: controlling near competing equilibrium basins</h3>
+        <p class="prose">The two multi-step controllers regulate the oscillator toward the unstable origin in the reported simulation. The one-step controller repeatedly moves between the two stable equilibrium regions. <strong>The control comparison uses a shorter horizon for one-step EDMD: 10 steps versus 50 for multi-step MPC.</strong></p>
+        <figure class="figure figure-medium">
+          <a href="static/figures/duffing_log_mse.pdf" aria-label="Open original Duffing prediction plot as a vector PDF"><img src="static/figures/duffing_log_mse.png" loading="lazy" alt="Duffing log10 prediction MSE: one-step error grows rapidly at longer horizons; multi-step and pruned multi-step errors remain nearly overlapping through 50 steps." width="1901" height="899"></a>
+          <figcaption><strong>Prediction.</strong> Original paper Figure 3. All predictors are evaluated across 50 steps. The vertical axis reports \(\log_{10}(\mathrm{MSE}(k))\); the two multi-step curves are nearly identical after pruning from 120 to 13 observables.</figcaption>
+        </figure>
+        <figure class="figure figure-medium">
+          <a href="static/figures/duffing_closedloop.pdf" aria-label="Open original Duffing closed-loop plot as a vector PDF"><img src="static/figures/duffing_closedloop.png" loading="lazy" alt="Duffing feedback simulation: blue and red multi-step state trajectories approach zero, with their pruned counterparts overlapping. Dotted gray one-step states and inputs keep oscillating. Input bounds are −1 and 1." width="2035" height="1822"></a>
+          <figcaption><strong>Feedback control.</strong> Original paper Figure 4. State and input trajectories with input limits \([-1,1]\), no state constraints, and horizons 10 (one-step) / 50 (multi-step). Blue and red show the two state coordinates for multi-step MPC; dashed traces show the pruned variant; gray dotted traces show one-step MPC.</figcaption>
+        </figure>
+        <details>
+          <summary>Phase portrait and Duffing experiment settings</summary>
+          <figure class="figure figure-medium">
+            <a href="static/figures/duffing_mpc_phase_portrait_with_separatrix.pdf" aria-label="Open original Duffing phase portrait as a vector PDF"><img src="static/figures/duffing_mpc_phase_portrait_with_separatrix.png" loading="lazy" alt="Duffing phase portrait: the multi-step and pruned trajectories approach the origin, while one-step MPC travels across the separatrix between two equilibrium basins." width="2518" height="1907"></a>
+            <figcaption>Original paper Figure 5. Black dashed curves show the separatrix; blue/green show full/pruned multi-step MPC; red shows one-step MPC. The control horizons differ as stated above.</figcaption>
+          </figure>
+          <p>Training: 2,000 trajectories, \(H=50\), \(T_s=0.025\) s, initial states uniform in \([-2,2]^2\), fourth-order Runge–Kutta integration, and pseudo-random binary inputs of amplitude 1. Scaled Legendre polynomials have total degree at most 14; the pruning threshold is \(10^{-2}\). Dynamics parameters: \(\delta=0.2\), \(\alpha=-1\), \(\beta=1\).</p>
+          <p>The metric is mean squared Euclidean state error. The paper does not report confidence intervals or a repeated-seed statistical comparison for these results.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="scope" aria-labelledby="scope-title">
+    <div class="wrap">
+      <h2 id="scope-title">What the results establish</h2>
+      <ul class="scope-list">
+        <li><strong>Convex learning for a fixed dictionary and horizon.</strong> The method learns a finite-horizon surrogate; nonlinear observables are specified in advance and may be pruned.</li>
+        <li><strong>Numerical evidence on two oscillators.</strong> The reported improvements apply to these models, datasets, and controller settings. No physical experiment or end-to-end runtime benchmark is reported in arXiv v1.</li>
+        <li><strong>Prediction bounds have a defined scope.</strong> The finite-sample analysis is for autonomous systems under its stated assumptions. Predicted-state constraints alone do not guarantee safety of the true nonlinear system.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="resources" class="alt" aria-labelledby="resources-title">
+    <div class="wrap">
+      <h2 id="resources-title">Explore the paper and implementation</h2>
+      <div class="resource-links">
+        <a href="https://arxiv.org/abs/2601.11901v1">arXiv v1</a>
+        <a href="https://github.com/SOLARIS-JHU/Multi-step-Koopman">Research code</a>
+        <a href="https://github.com/SOLARIS-JHU/Multi-step-Koopman/tree/main/Final%20Paper%20Experiments">Notebooks and released experiment assets</a>
+      </div>
+      <p class="small">This page reports arXiv v1. The current code repository also contains a later experiment suite with different Duffing settings, an Allen–Cahn example, and a time-varying system; those results are not combined with the figures above.</p>
+      <div id="citation" class="subsection">
+        <h3>Citation</h3>
+        <div class="bibtex-box">
+          <div class="bibtex-toolbar"><span>arXiv preprint · 2026</span><button class="btn" id="copy-bibtex" type="button">Copy BibTeX</button></div>
+          <pre><code id="bibtex">@misc{wu2026least_squares_multistep_koopman,
+  title = {Least-Squares Multi-Step Koopman Operator Learning for Model Predictive Control},
+  author = {Liang Wu and Wallace Gian Yion Tan and Leqi Zhou and Richard D. Braatz and Jan Drgona},
+  year = {2026},
+  eprint = {2601.11901},
+  archivePrefix = {arXiv},
+  primaryClass = {eess.SY},
+  doi = {10.48550/arXiv.2601.11901},
+  url = {https://arxiv.org/abs/2601.11901}
+}</code></pre>
+          <p id="copy-status" role="status" aria-live="polite"></p>
+        </div>
+        <p class="small citation-download"><a href="citation.bib" download>Download BibTeX</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <p><a href="https://solaris-jhu.github.io/solaris-website/">SOLARIS Lab</a> · Johns Hopkins University · <a href="https://solaris-jhu.github.io/solaris-website/papers.html">More research</a></p>
+    <p>Design adapted from <a href="https://solaris-jhu.github.io/Battery-MI-DPC/">Battery-MI-DPC</a> and <a href="https://solaris-jhu.github.io/TQPNet/">TQPNet</a>. <a href="NOTICE">Attribution</a> · <a href="https://github.com/SOLARIS-JHU/Multi-step-Koopman/tree/main/website">Website source</a></p>
+  </div>
+</footer>
+</body>
+</html>

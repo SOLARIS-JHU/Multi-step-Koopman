@@ -1,0 +1,47 @@
+[
+  {
+    "source": "duffing_closedloop.pdf",
+    "source_sha256": "6cad98986c7da6111fa51fbeeef1ce3a4308f49d0cf71f61598eb76d59666826",
+    "output": "duffing_closedloop.png",
+    "png_sha256": "3a6e2034d15ba2ca7358d24d5ea131b79612f1908980862cfbc4d26eea294129",
+    "width": 2035,
+    "height": 1822,
+    "dpi": 440
+  },
+  {
+    "source": "duffing_log_mse.pdf",
+    "source_sha256": "b68eec7f14bc455b2378c14151b9b985348de3b74cbb16628ec6a09fe3260d08",
+    "output": "duffing_log_mse.png",
+    "png_sha256": "5759b87fd7cf069689c0b0d08e049e57440a7399cbe3fbb8c7954b7fe927a339",
+    "width": 1901,
+    "height": 899,
+    "dpi": 440
+  },
+  {
+    "source": "duffing_mpc_phase_portrait_with_separatrix.pdf",
+    "source_sha256": "ee5e37f0d74ce23875a6d8d887c627c2c0c0b354f195d326cc5e2b9b88984070",
+    "output": "duffing_mpc_phase_portrait_with_separatrix.png",
+    "png_sha256": "88c5777e754c9230a71553e7895214cc50f41fae2281c90d7f608012cda878cb",
+    "width": 2518,
+    "height": 1907,
+    "dpi": 440
+  },
+  {
+    "source": "vdp_closedloop2.pdf",
+    "source_sha256": "52e8bf6a00bcf6bbd93be32981ed51218683e8ff6607f52ef0e72b99ba3cec03",
+    "output": "vdp_closedloop2.png",
+    "png_sha256": "5f64126f11b2da72daa0671a4ba9f198d45ad318f21682db6cfa271ddd9034e3",
+    "width": 1424,
+    "height": 1822,
+    "dpi": 440
+  },
+  {
+    "source": "vdp_mse_and_traj.pdf",
+    "source_sha256": "a220097b84f82faa431c016c92d28e0a563ef0568a4a86a42432fadd58f4652c",
+    "output": "vdp_mse_and_traj.png",
+    "png_sha256": "68711715801eeb59b72ad00b6c57f59a7fd443ece3661567f5ad9cc2b27e2689",
+    "width": 1424,
+    "height": 1730,
+    "dpi": 440
+  }
+]

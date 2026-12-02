@@ -1,0 +1,56 @@
+name: Validate and publish website
+on:
+  push:
+    branches: [main]
+    paths: ['website/**', '.github/workflows/pages.yml']
+  pull_request:
+    branches: [main]
+    paths: ['website/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: koopman-website
+  cancel-in-progress: false
+jobs:
+  check:
+    name: Validate and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate page, equations, assets, and animation
+        run: |
+          node --check website/main.js
+          node --check website/scripts/publish-pages.mjs
+          node website/scripts/validate.mjs
+          node website/research/abstract-source/verify-abstract.mjs
+          node website/scripts/build.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: validated-website
+          path: website/_site
+          include-hidden-files: true
+  deploy:
+    name: Publish and verify live site
+    if: github.event_name != 'pull_request'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: validated-website
+          path: website/_site
+      - name: Update publishing branch, request Pages build, and check live assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node website/scripts/publish-pages.mjs

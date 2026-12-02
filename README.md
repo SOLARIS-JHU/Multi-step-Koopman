@@ -1,4 +1,5 @@
 # Multi-step-Koopman
+[![Website](https://img.shields.io/badge/Website-SOLARIS-002d72.svg)](https://solaris-jhu.github.io/Multi-step-Koopman/)
 [![arXiv](https://img.shields.io/badge/arXiv-2601.11901-b31b1b.svg)](https://arxiv.org/abs/2601.11901)
 
 MPC is widely used in real-time applications, but practical implementations are typically restricted to convex QP formulations to ensure fast and certified execution.  A common workaround is to approximate nonlinear dynamics via online linearization, yielding a sequence of QPs. These methods are often referred to as model-based approximation approaches.
@@ -50,14 +51,14 @@ Furthermore, we provide a non-asymptotic analysis of both one-step and multi-ste
 If you use multi-step Koopman EDMD in your research, please cite:
 
 ```bibtex
-@inproceedings{tan2026multi-step-Koopman,
-      title={Least-Squares Multi-Step Koopman Operator Learning for Model Predictive Control},
-      author={Wallace Gian Yion Tan, Leqi Zhou, Richard D. Braatz, and Jan Drgona, Liang Wu},
-      year={2026},
-      eprint={2601.11901},
-      archivePrefix={arXiv},
-      url={https://arxiv.org/abs/2601.11901},
-      volume={},
-      number={},
+@misc{wu2026least_squares_multistep_koopman,
+  title = {Least-Squares Multi-Step Koopman Operator Learning for Model Predictive Control},
+  author = {Liang Wu and Wallace Gian Yion Tan and Leqi Zhou and Richard D. Braatz and Jan Drgona},
+  year = {2026},
+  eprint = {2601.11901},
+  archivePrefix = {arXiv},
+  primaryClass = {eess.SY},
+  doi = {10.48550/arXiv.2601.11901},
+  url = {https://arxiv.org/abs/2601.11901}
 }
 ```
