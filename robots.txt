@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://solaris-jhu.github.io/Multi-step-Koopman/sitemap.xml

@@ -1,0 +1,14 @@
+Multi-step Koopman project website
+
+The website code and visual foundation are adapted from Battery-MI-DPC
+(SOLARIS-JHU/Battery-MI-DPC, website/), its Safe Battery adaptation,
+and the TQPNet contributors (SOLARIS-JHU/TQPNet), under the Apache
+License, Version 2.0. A copy is included in LICENSE.
+
+This adaptation changes the scientific content, page structure, results,
+and metadata for arXiv:2601.11901v1.
+
+Paper figures, the SOLARIS graphical abstract, and institutional logos retain
+their original rights. This license covers website code, not third-party
+research content or institutional marks. Fonts retain their OFL licenses;
+KaTeX retains its MIT license. See research/ASSETS.md in the source repository.

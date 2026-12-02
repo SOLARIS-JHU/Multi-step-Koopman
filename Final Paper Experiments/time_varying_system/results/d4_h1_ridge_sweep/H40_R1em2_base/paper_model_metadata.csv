@@ -1,5 +1,0 @@
-model,ridge,horizon,observable_dim,full_observable_dim,kept_observables,pruned_observables,control_dim,prune_threshold,rls_gamma,rls_iterations_run,rls_rel_fixed_final,spectral_radius_A
-one-step,0.005,40,45,45,45,0,3,,,,,
-RLS,,40,45,45,45,0,3,,0.005,20,0.10723858082759335,1.0018435089206643
-multi-step ridge,0.005,40,45,45,45,0,3,,,,,
-pruned multi-step ridge,0.005,40,16,45,16,29,3,0.02,,,,
