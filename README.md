@@ -52,7 +52,7 @@ If you use multi-step Koopman EDMD in your research, please cite:
 ```bibtex
 @inproceedings{tan2026multi-step-Koopman,
       title={Least-Squares Multi-Step Koopman Operator Learning for Model Predictive Control},
-      author={Wallace Gian Yion Tan, Leqi Zhou, Liang Wu, Richard D. Braatz, and Jan Drgona},
+      author={Wallace Gian Yion Tan, Leqi Zhou, Richard D. Braatz, and Jan Drgona, Liang Wu},
       year={2026},
       eprint={2601.11901},
       archivePrefix={arXiv},
