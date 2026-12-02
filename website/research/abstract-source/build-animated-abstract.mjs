@@ -1,7 +1,7 @@
 /**
  * Wrap the unchanged SOLARIS v13 SVG and exact opt25 updater.
  * Inputs are the original files saved beside this script.
- * No scientific geometry or numerical sequence is regenerated.
+ * Preserve scientific geometry; add sampling markers on existing trajectories.
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -22,11 +22,24 @@ const end = source.indexOf('\n"math-ipm":', start);
 if (start < marker.length || end < start) throw new Error('Original updater markers not found.');
 const updater = source.slice(start, end).trim().replace(/,$/, '');
 await writeFile(join(here, 'koopman-updater.js'), '/* Exact opt25 updater from the pinned SOLARIS v13 renderer. */\n' + updater + '\n');
+// Trace the existing illustrative trajectories; do not invent experiment data.
+const trajectories = [...svg.matchAll(/<path d="(M43\.[^"]+)"/g)].map(match => match[1]);
+if (trajectories.length !== 3) throw new Error('Expected three source trajectory paths.');
+const markers = '<g id="opt25-sampling-markers" aria-hidden="true">' + trajectories.map((d, i) =>
+  '<circle id="opt25-sample-' + i + '" r="3.6" fill="' + (i === 1 ? '#148F87' : '#286F9C') +
+  '" stroke="#ffffff" stroke-width="1.2"><animateMotion dur="6s" repeatCount="indefinite" path="' + d +
+  '"/></circle>').join('') + '</g>';
 const controller = `
 (() => {
   'use strict';
   const svg = document.documentElement;
-  const render = ${updater};
+  const originalRender = ${updater};
+  // Drive native SVG motion with the same controllable clock as the source updater.
+  svg.pauseAnimations();
+  const render = (element, time) => {
+    originalRender(element, time);
+    element.setCurrentTime(time);
+  };
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let seconds = 2, running = false, frameId = 0, previous = null;
   function announce() {
@@ -70,6 +83,6 @@ const controller = `
 })();
 `;
 if (controller.includes(']]>')) throw new Error('Unexpected CDATA terminator.');
-const animated = svg.replace(/<\/svg>\s*$/, '<script><![CDATA[' + controller + ']]></script></svg>');
+const animated = svg.replace(/<\/svg>\s*$/, markers + '<script><![CDATA[' + controller + ']]></script></svg>');
 await writeFile(join(here, 'graphical-abstract-animated.svg'), animated);
-console.log('Created graphical-abstract-animated.svg with exact original SVG geometry and updater.');
+console.log('Created animated SVG with original geometry/updater and visible trajectory sampling.');

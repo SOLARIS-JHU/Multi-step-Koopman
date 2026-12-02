@@ -2,7 +2,7 @@
 
 Live page: https://solaris-jhu.github.io/Multi-step-Koopman/
 
-This lightweight static page presents arXiv:2601.11901v1. The visual foundation is Battery-MI-DPC / TQPNet: Inter and Fraunces typography, SOLARIS navy, pill resource links, institutional logos, and responsive scientific figures. The animated abstract is the existing SOLARIS v13 artwork for this paper.
+This lightweight static page presents arXiv:2601.11901v1. The visual foundation is Battery-MI-DPC / TQPNet: Inter and Fraunces typography, SOLARIS navy, pill resource links, institutional logos, and responsive scientific figures. The animated abstract is the existing SOLARIS v13 artwork for this paper, with visible sampling markers tracing its original trajectory paths.
 
 ## Preview and validation
 
@@ -22,7 +22,7 @@ Open `http://localhost:8000/`. Use HTTP rather than opening a local file so the 
 
 - `index.html`: research narrative, accessible figure captions, citation and scholarly metadata.
 - `style.css`: shared SOLARIS visual language and responsive layouts.
-- `main.js`: local KaTeX rendering, citation copying, animation controls.
+- `main.js`: local KaTeX rendering, citation copying, animation controls, including resuming previously active playback when returning to the tab.
 - `static/figures/`: original arXiv figure PDFs and faithful PNG renders, plus the SOLARIS graphical abstract.
 - `research/source-map.md`: statement-to-source mapping and version decisions.
 - `research/ASSETS.md`: asset provenance and rights.
@@ -49,3 +49,5 @@ The workflow uses its repository-scoped `GITHUB_TOKEN` with `contents: write` an
 ## Verification limits
 
 Automated checks cover file references, equation rendering, SVG structure, animation playback and reduced motion, citation copying, metadata, and deployment bytes. A supported browser is needed to inspect the final rendered desktop/mobile layouts, keyboard operation, and browser console; static checks do not replace that inspection. The research simulations were not rerun as part of website creation.
+
+The page links the three released experiment notebooks directly in Google Colab. Their Colab-only setup cells clone the public repository and select the experiment directory; the original scientific cells are preserved.

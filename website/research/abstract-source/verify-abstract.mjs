@@ -13,7 +13,7 @@ const references = [...original.matchAll(/(?:href="#|url\(#)([^"\)]+)/g)].map(m 
 for (const reference of references) assert(originalIds.includes(reference), 'Unresolved SVG reference: ' + reference);
 const controller = animated.match(/<script><!\[CDATA\[([\s\S]*?)\]\]><\/script>/)?.[1];
 assert(controller, 'Standalone controller must exist');
-assert.equal(animated.replace(/<script><!\[CDATA\[[\s\S]*?\]\]><\/script>/, ''), original, 'Original geometry must remain byte-for-byte unchanged');
+assert.equal(animated.replace(/<g id="opt25-sampling-markers"[\s\S]*?<\/g>/, '').replace(/<script><!\[CDATA\[[\s\S]*?\]\]><\/script>/, ''), original, 'Original geometry must remain byte-for-byte unchanged');
 
 function createPlayer(reducedMotion = false) {
   const attributes = new Map(originalIds.map(id => [id, {}]));
@@ -26,7 +26,7 @@ function createPlayer(reducedMotion = false) {
   const events = [];
   const media = {matches: reducedMotion, addEventListener: (_, callback) => changeListener = callback};
   const context = {
-    document: {hidden: false, documentElement: {querySelector: selector => nodes.get(selector.slice(1))}},
+    document: {hidden: false, documentElement: {querySelector: selector => nodes.get(selector.slice(1)), pauseAnimations() {}, setCurrentTime(seconds) {assert(Number.isFinite(seconds));}}},
     window: {matchMedia: () => media, dispatchEvent: event => events.push(event)},
     CustomEvent: class {constructor(type, options) {this.type = type; this.detail = options.detail;}},
     requestAnimationFrame: callback => {frames.set(++frameId, callback); return frameId;},
@@ -62,4 +62,4 @@ const reduced = createPlayer(true);
 assert(!reduced.api.isPlaying());
 assert(reduced.api.reducedMotion());
 assert.equal(reduced.api.currentTime(), 2);
-console.log(JSON.stringify({ids: originalIds.length, references: references.length, geometry: 'unchanged', playback: 'pass', reducedMotion: 'pass'}, null, 2));
+console.log(JSON.stringify({ids: originalIds.length, references: references.length, geometry: 'original artwork preserved; sampling markers added', playback: 'pass', reducedMotion: 'pass'}, null, 2));

@@ -16,7 +16,7 @@ Detailed records: [paper audit](paper-audit.md), [code audit](code-audit.md), [a
 | Elastic-net penalties and optional pruning | Section 5, Eq. (61); Appendix C | L2 on E/F, L1 on E; prune E columns/observable entries, not F control columns |
 | State lifting, online QP, first-action feedback | Sections 2.2 and 5, Eq. (10) | Online optimization remains; fixed learned model |
 | Finite-sample theory comparison | Sections 4.1–4.3, Theorems 1–2, Eqs. (42)–(43), (56), Appendix A | Autonomous compact-domain theory, Legendre basis, regularity and sufficient i.i.d. samples; no closed-loop safety theorem |
-| 66 to 25 observables; H20; 200,000 training trajectories | Section 6.1, Figures 1–2 | van der Pol simulation; nearly overlapping multi-step MSE; one-step omitted from closed-loop test |
+| VDP detailed experiment settings (H20; 200,000 training trajectories) | Section 6.1, Figures 1–2 | van der Pol simulation; nearly overlapping multi-step MSE; one-step omitted from closed-loop test |
 | VDP dt .01 s, degree10, initial box, threshold, PRBS and dynamics | Section 6.1.1 | Fourth-order Runge–Kutta; exact manuscript settings |
 | VDP control bounds -10 to10; no state constraints | Section 6.1.2 | Empirical closed-loop regulation, not general stability |
 | 120 to13 observables; H50; 2,000 training trajectories | Section 6.2, Figure 3 | Duffing simulation; no pixel-derived MSE or speedup |
@@ -38,3 +38,7 @@ Detailed records: [paper audit](paper-audit.md), [code audit](code-audit.md), [a
 ## Checks
 
 Scientific review verified the final page's author order, affiliations, numerical settings, equations, algorithm stages, and qualifications against v1. Structural/playback checks and the publication workflow are recorded in `verification.md`. No physical experiment or research rerun was performed. No browser visual inspection is implied by automated source checks.
+
+## December 2 follow-up
+
+The results lead now emphasizes long-horizon prediction and closed-loop regulation in the reported oscillator simulations. Example-specific metric cards were removed; detailed settings and original figures remain. Direct Google Colab links open the three current experiment notebooks. Their setup cells fetch the released repository before unchanged scientific cells run. The original graphical abstract is retained with visible markers sampling its existing illustrative trajectories; the updater and sampling motion share playback controls and reduced-motion behavior. Returning from a background tab now resumes playback only if the user had not paused it.

@@ -50,7 +50,7 @@ function runAnimation(reduced=false){
   const writes=new Map(),handlers={},frames=new Map(),motionHandlers=[];
   let nextFrame=0;
   const motion={matches:reduced,addEventListener:(type,fn)=>motionHandlers.push(fn)};
-  const svgNode={querySelector(selector){
+  const svgNode={pauseAnimations(){},setCurrentTime(seconds){check(Number.isFinite(seconds),'Invalid SVG timeline');},querySelector(selector){
     check(svg.includes('id="'+selector.slice(1)+'"'),'Missing animation target '+selector);
     return {setAttribute(key,value){check(!/NaN|Infinity|undefined/.test(String(value)),'Nonfinite SVG update');writes.set(selector+':'+key,String(value));},
       getTotalLength:()=>120,getPointAtLength:d=>({x:d,y:d/2})};
@@ -90,6 +90,19 @@ check(elements['toggle-animation'].textContent==='Reduced motion enabled','Wrong
 await elements['copy-bibtex'].events.click();
 check(mainContext.copied===read('citation.bib'),'Clipboard content mismatch');
 check(elements['copy-status'].textContent==='Citation copied.','Clipboard status missing');
+// A background tab must resume only if playback was active before hiding.
+reduced.motion.matches=false;
+elements['toggle-animation'].events.click();
+check(reduced.api.isPlaying(),'Manual play failed');
+mainContext.document.hidden=true; handlers.visibilitychange();
+check(!reduced.api.isPlaying(),'Background tab did not pause');
+mainContext.document.hidden=false; handlers.visibilitychange();
+check(reduced.api.isPlaying(),'Returning to tab did not resume prior playback');
+elements['toggle-animation'].events.click();
+mainContext.document.hidden=true; handlers.visibilitychange();
+mainContext.document.hidden=false; handlers.visibilitychange();
+check(!reduced.api.isPlaying(),'Explicit user pause was not preserved');
+
 const png=fs.readFileSync(path.join(root,'static/og.png'));
 check(png.readUInt32BE(16)===1200&&png.readUInt32BE(20)===630,'Social preview dimensions');
 const css=read('style.css');

@@ -13,6 +13,18 @@ plots can be rebuilt without repeating long simulations. The simulation and
 model-identification sources are included beside each case study so the cached
 data are reproducible.
 
+## Open the Plotting Notebooks in Google Colab
+
+Use a standard CPU runtime and choose **Runtime → Run all**. The setup cell
+loads the repository's included cached results; these notebooks rebuild the
+plots without rerunning the full simulations.
+
+| Notebook | Google Colab |
+| --- | --- |
+| Duffing | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/SOLARIS-JHU/Multi-step-Koopman/blob/main/Final%20Paper%20Experiments/duffing_final_paper.ipynb) |
+| Allen–Cahn | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/SOLARIS-JHU/Multi-step-Koopman/blob/main/Final%20Paper%20Experiments/allen_cahn_final_paper.ipynb) |
+| Time-varying system | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/SOLARIS-JHU/Multi-step-Koopman/blob/main/Final%20Paper%20Experiments/time_varying_system_final_paper.ipynb) |
+
 ## Shared Workflow Helpers
 
 The common Koopman identification and direct-MPC algebra is centralized in

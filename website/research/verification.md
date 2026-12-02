@@ -14,7 +14,7 @@ Date: 2026-12-02.
 
 ## Explicit limits
 
-A supported browser-control connection was not available in this session. Desktop/mobile rendered layout, keyboard traversal, browser console, and animation appearance in the live browser have not been directly inspected. Source checks and simulated-DOM tests do not replace those checks. The original research simulations were not rerun. The current code suite differs from the primary arXiv v1 experiment settings, as documented in source-map.md.
+A supported browser-control connection was unavailable during the initial deployment; the follow-up below records subsequent browser checks. Mobile rendered layout and full keyboard traversal remain unverified. Source checks and simulated-DOM tests do not replace those checks. The original research simulations were not rerun. The current code suite differs from the primary arXiv v1 experiment settings, as documented in source-map.md.
 
 ## Initial live deployment
 
@@ -23,3 +23,12 @@ A supported browser-control connection was not available in this session. Deskto
 - GitHub Pages build/deployment run46939950172 completed successfully.
 - Live homepage returned HTTP200; all56 public files returned HTTP200 and matched the locally validated artifact byte-for-byte.
 - All177 pre-existing research files other than the intentionally updated root README retain their original Git blob hashes.
+
+## Colab, animation, and results follow-up — 2026-12-02
+
+- Replaced the example-specific statistic cards with a qualitative results lead, retaining the original plots and their experimental qualifications.
+- Added direct Colab links for all three released notebooks and Colab-only repository setup cells. Notebook format validation, local no-op behavior, and mocked Colab clone/change-directory/rerun checks pass; original notebook cells, outputs, and metadata are preserved. Google-hosted execution and the research experiments were not rerun.
+- Added three visible sampling markers along the original illustrative trajectories. Byte comparison confirms the original artwork and updater remain intact. Native SVG motion is driven by the same clock as pause, restart, and reduced-motion handling.
+- Regression checks verify automatic resume after returning to the page and preservation of an explicit user pause.
+- Desktop preview inspected in Chrome: the new results text and three Colab links render; animation controls toggle correctly; the sampling marker changes rendered position between observations. No application console errors were observed (only an unrelated browser-extension metadata error).
+- Local source/metadata/asset checks, all 27 KaTeX expressions, animation/controller checks, and clean static build pass. The deployment workflow records the corresponding published commit and performs live byte verification.

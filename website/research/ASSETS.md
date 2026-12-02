@@ -2,7 +2,7 @@
 
 | Asset | Source and treatment | Rights |
 | --- | --- | --- |
-| Graphical abstract | SOLARIS papers v13, opt25/arXiv2601.11901, commit10dc6cf1322ff572efabf3ee1ea5c5dd49c7787c. Exact geometry and updater preserved; standalone playback wrapper added. See abstract-source/README.md. | Original SOLARIS artwork, reused at project owner's request; no new license applied |
+| Graphical abstract | SOLARIS papers v13, opt25/arXiv2601.11901, commit10dc6cf1322ff572efabf3ee1ea5c5dd49c7787c. Original geometry and updater preserved; standalone playback wrapper and three moving sampling markers on the existing illustrative trajectories added. See abstract-source/README.md. | Original SOLARIS artwork, reused at project owner's request; no new license applied |
 | Five figure PDFs | Unchanged `Figures/` files in https://arxiv.org/src/2601.11901v1 | Author paper assets; arXiv nonexclusive distribution license is not a general CC license |
 | Figure PNGs | Poppler440dpi renders of the original PDFs; no curve/axis reconstruction. Checksums in figure-manifest.json. | Same rights as source figures |
 | JHU Whiting logo | Reused from SOLARIS Battery-MI-DPC template via Battery-Safe-RH-MI-DPC website/static/logos/jhu-whiting.svg | Johns Hopkins institutional mark |

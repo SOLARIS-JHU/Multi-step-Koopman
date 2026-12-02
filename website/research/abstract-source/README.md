@@ -22,7 +22,7 @@ SHA-256 checksums:
 | --- | --- |
 | Original SVG | `903cd6703e42450e95a44f13fd6055a1d490e2ccae24db964c6f439e47d06d8f` |
 | Original renderer | `0ebc68d020f061708cd6f66ca51dd781da64c88ad08325b1c2f946ac009167d0` |
-| Generated animated SVG | `9c1fb308e188dc81c27e5e93880bb8bc8fbd5fb5630e4d788db4afd62cd2d620` |
+| Generated animated SVG | `c3dea1c1260e4ddfd2d40891ba94ee20cc761e7eda5fb248b38cd9ca127d5e7b` |
 
 ## Generation and preservation
 
@@ -31,7 +31,7 @@ node build-animated-abstract.mjs
 node verify-abstract.mjs
 ```
 
-The build script reads the unchanged original SVG and extracts the exact `opt25` function from the pinned renderer. `koopman-updater.js` records the extracted function. The script appends a standalone playback controller; original geometry, mathematical glyph paths, labels, arrows, colors, and updater code remain unchanged. Regeneration requires only Node.js built-ins. Checksums prevent silent replacement with a different upstream revision.
+The build script reads the unchanged original SVG and extracts the exact `opt25` function from the pinned renderer. `koopman-updater.js` records the extracted function. The script appends a standalone playback controller; original geometry, mathematical glyph paths, labels, arrows, colors, and updater code remain unchanged. Three visible sampling markers follow the three existing trajectory paths; the native SVG motion uses the same pause/restart clock. These markers clarify sampling without adding numerical curves. Regeneration requires only Node.js built-ins. Checksums prevent silent replacement with a different upstream revision.
 
 The original updater has an 11-second cycle. It varies the stroke widths of the three prediction paths and lowers the opacity of three dictionary bars, illustrating direct multi-step prediction and optional pruning. The trajectory curves are illustrative source geometry and are not recreated or treated as paper results. No synthetic benchmark data have been added.
 
@@ -50,7 +50,7 @@ The object window emits `solaris-animation-state` events with `{playing, reduced
 
 ## Checks and preview
 
-`verify-abstract.mjs` confirms that removing the added script reproduces the source SVG byte-for-byte, all 312 IDs are unique, all 174 local SVG references resolve, animation attributes remain finite, playback changes the intended elements, pause holds time, restart resets time, and reduced motion prevents playback. The playback tests use a DOM mock and do not substitute for final browser testing.
+`verify-abstract.mjs` confirms that removing the added script and sampling-marker group reproduces the source SVG byte-for-byte, all 312 original IDs are unique, all 174 local SVG references resolve, animation attributes remain finite, playback changes the intended elements, pause holds time, restart resets time, and reduced motion prevents playback. The playback tests use a DOM mock and do not substitute for final browser testing.
 
 `graphical-abstract-preview.png` was rendered from the original SVG at 1520 pixels wide with Sharp 0.35.5, then visually inspected. Mathematical glyphs, arrows, and labels render intact without overlaps. Use Sharp or a browser for future previews; ImageMagick's SVG renderer has clipped the glyph paths in other SOLARIS figures.
 
