@@ -27,6 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const restart = document.getElementById('restart-animation');
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let api = null;
+  let resumeOnVisible = false;
   function sync() {
     if (!api) return;
     const reduced = motion.matches || api.reducedMotion();
@@ -51,13 +52,21 @@ document.addEventListener('DOMContentLoaded', () => {
   connect();
   toggle.addEventListener('click', () => {
     if (!api || motion.matches) return;
+    resumeOnVisible = false;
     api.isPlaying() ? api.pause() : api.play();
     sync();
   });
   restart.addEventListener('click', () => { if (api && !motion.matches) { api.restart(); sync(); } });
   motion.addEventListener('change', sync);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && api?.isPlaying()) { api.pause(); sync(); }
+    if (document.hidden) {
+      resumeOnVisible = Boolean(api?.isPlaying());
+      if (resumeOnVisible) api.pause();
+    } else if (resumeOnVisible) {
+      resumeOnVisible = false;
+      if (!motion.matches) api?.play();
+    }
+    sync();
   });
 });
 

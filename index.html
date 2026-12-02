@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="static/vendor/katex/katex.min.js"></script>
   <script defer src="static/vendor/katex/auto-render.min.js"></script>
-  <script defer src="main.js"></script>
+  <script defer src="main.js?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -58,7 +58,7 @@
         <div class="buttons" aria-label="Paper resources">
           <a class="btn btn-primary" href="https://arxiv.org/abs/2601.11901v1">arXiv paper</a>
           <a class="btn" href="https://github.com/SOLARIS-JHU/Multi-step-Koopman">Code</a>
-          <a class="btn" href="https://github.com/SOLARIS-JHU/Multi-step-Koopman/tree/main/Final%20Paper%20Experiments">Experiment notebooks</a>
+          <a class="btn" href="#notebooks">Google Colab notebooks</a>
           <a class="btn" href="#citation">BibTeX</a>
         </div>
       </header>
@@ -69,7 +69,7 @@
         <a href="https://solaris-jhu.github.io/solaris-website/" aria-label="SOLARIS Lab"><img class="lab-logo" src="static/logos/solaris.png" width="240" height="199" alt="SOLARIS Lab"></a>
       </div>
       <figure class="graphical-abstract">
-        <object id="abstract-animation" data="static/figures/graphical-abstract-animated.svg" type="image/svg+xml" aria-label="Animated SOLARIS graphical abstract: trajectory windows, independent least-squares fits, optional dictionary pruning, and direct multi-step predictions.">
+        <object id="abstract-animation" data="static/figures/graphical-abstract-animated.svg?v=2" type="image/svg+xml" aria-label="Animated SOLARIS graphical abstract: trajectory windows, independent least-squares fits, optional dictionary pruning, and direct multi-step predictions.">
           <img src="static/figures/graphical-abstract.svg" width="760" height="392" alt="Direct multi-step Koopman prediction and a pruned dictionary of observables for model predictive control.">
         </object>
         <div class="abstract-controls">
@@ -77,7 +77,7 @@
           <button class="btn" id="restart-animation" type="button" disabled>Restart</button>
           <a href="static/figures/graphical-abstract.svg">View full size</a>
         </div>
-        <figcaption>Trajectory windows provide lifted initial states, control sequences, and target states. Independent least-squares fits identify the direct prediction matrices; optional dictionary pruning reduces the representation. The resulting model predicts each future state from the current lifted state and preceding inputs. This is a conceptual animation; the original simulation plots appear below.</figcaption>
+        <figcaption>Moving markers sample the existing illustrative trajectories. Trajectory windows provide lifted initial states, control sequences, and target states. Independent least-squares fits identify the direct prediction matrices; optional dictionary pruning reduces the representation. The resulting model predicts each future state from the current lifted state and preceding inputs. This is a conceptual animation; the original simulation plots appear below.</figcaption>
       </figure>
     </div>
   </section>
@@ -152,15 +152,9 @@
 
   <section id="results" class="alt" aria-labelledby="results-title">
     <div class="wrap">
-      <h2 id="results-title">Longer predictions. Smaller dictionaries.</h2>
-      <p class="results-punchline"><strong>Retain the plotted multi-step prediction accuracy with 25 of 66 observables for van der Pol and 13 of 120 for Duffing.</strong></p>
-      <p class="prose">The arXiv v1 experiments compare one-step EDMD, direct multi-step prediction, and its pruned variant on two simulated nonlinear oscillators. The original plots show nearly overlapping prediction errors for the two multi-step models, while one-step errors grow at longer horizons.</p>
-      <div class="facts">
-        <div class="card"><div class="fact-value">66 → 25</div><strong>Van der Pol observables</strong><p>Pruned dictionary, with nearly identical plotted multi-step MSE.</p></div>
-        <div class="card"><div class="fact-value">120 → 13</div><strong>Duffing observables</strong><p>Pruned dictionary, with nearly identical plotted multi-step MSE.</p></div>
-        <div class="card"><div class="fact-value">20 / 50</div><strong>Prediction steps</strong><p>Van der Pol / Duffing horizons used for multi-step identification.</p></div>
-      </div>
-      <p class="source">Section 6, arXiv:2601.11901v1. These are simulation observations, not measured hardware speedups.</p>
+      <h2 id="results-title">Better predictions for better control</h2>
+      <p class="results-punchline"><strong>More reliable long-horizon predictions for nonlinear MPC.</strong></p>
+      <p class="prose">In the reported oscillator simulations, learning the horizon directly avoids the sharp growth in prediction error seen with repeated one-step prediction and supports effective closed-loop regulation. Dictionary pruning preserves the observed multi-step accuracy while simplifying the model.</p>
 
       <div class="subsection">
         <h3>Van der Pol: predicting a strongly nonlinear oscillator</h3>
@@ -224,6 +218,15 @@
         <a href="https://arxiv.org/abs/2601.11901v1">arXiv v1</a>
         <a href="https://github.com/SOLARIS-JHU/Multi-step-Koopman">Research code</a>
         <a href="https://github.com/SOLARIS-JHU/Multi-step-Koopman/tree/main/Final%20Paper%20Experiments">Notebooks and released experiment assets</a>
+      </div>
+      <div id="notebooks" class="notebook-links">
+        <h3>Open a notebook in Google Colab</h3>
+        <div class="resource-links" aria-label="Google Colab notebooks">
+          <a class="btn" href="https://colab.research.google.com/github/SOLARIS-JHU/Multi-step-Koopman/blob/main/Final%20Paper%20Experiments/duffing_final_paper.ipynb">Duffing · Open in Colab</a>
+          <a class="btn" href="https://colab.research.google.com/github/SOLARIS-JHU/Multi-step-Koopman/blob/main/Final%20Paper%20Experiments/allen_cahn_final_paper.ipynb">Allen–Cahn · Open in Colab</a>
+          <a class="btn" href="https://colab.research.google.com/github/SOLARIS-JHU/Multi-step-Koopman/blob/main/Final%20Paper%20Experiments/time_varying_system_final_paper.ipynb">Time-varying system · Open in Colab</a>
+        </div>
+        <p class="small">Run all cells to load the released results and regenerate the plots. The setup cell prepares the repository in Colab.</p>
       </div>
       <p class="small">This page reports arXiv v1. The current code repository also contains a later experiment suite with different Duffing settings, an Allen–Cahn example, and a time-varying system; those results are not combined with the figures above.</p>
       <div id="citation" class="subsection">
